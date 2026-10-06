@@ -97,6 +97,26 @@ function stringCompare(a, b) {
     return 0;
 }
 
+const UI_ACTION_NAMES = new Set(['click', 'dialog-opened', 'navigate']);
+const ACTION_ATTR_PATTERN = /(\w+)="([^"]*)"/g;
+
+/**
+ * Parses a structured `webview:ui` message produced by uiTracker
+ * (`click kind="button" label="Refresh" path="..."` etc.) into an action
+ * object. Returns null for anything that is not a known UI action, so
+ * callers can fall back to plain message rendering.
+ */
+export function parseUiAction(message) {
+    if (typeof message !== 'string') return null;
+    const action = message.split(' ', 1)[0];
+    if (!UI_ACTION_NAMES.has(action)) return null;
+    const attrs = {};
+    for (const match of message.matchAll(ACTION_ATTR_PATTERN)) {
+        attrs[match[1]] = match[2];
+    }
+    return { action, ...attrs };
+}
+
 /** `20261006-142530` -> `2026-10-06 14:25:30` for the session dropdown. */
 export function formatSessionLabel(stamp) {
     if (!/^\d{8}-\d{6}$/.test(stamp || '')) return stamp || '';

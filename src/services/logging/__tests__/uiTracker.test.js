@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-    describeElement,
     describeLabel,
     describePath,
-    findDialogInAddedNodes
+    findDialogInAddedNodes,
+    formatActionAttrs as trackerExports_formatActionAttrs
 } from '../uiTracker';
 
 describe('describeLabel', () => {
@@ -45,21 +45,15 @@ describe('describePath', () => {
     });
 });
 
-describe('describeElement', () => {
-    it('combines kind, label and path', () => {
-        const el = document.createElement('button');
-        el.textContent = 'Refresh';
-        el.id = 'refresh-btn';
-        document.body.appendChild(el);
-        expect(describeElement(el)).toBe('<button> "Refresh" [button#refresh-btn]');
+describe('formatActionAttrs', () => {
+    it('serializes truthy attrs as key="value" pairs', () => {
+        expect(trackerExports_formatActionAttrs({ kind: 'button', label: 'Refresh', path: '' })).toBe(
+            'kind="button" label="Refresh"'
+        );
     });
 
-    it('uses role as kind when present', () => {
-        const el = document.createElement('div');
-        el.setAttribute('role', 'menuitem');
-        el.textContent = 'Open';
-        document.body.appendChild(el);
-        expect(describeElement(el)).toContain('<menuitem>');
+    it('replaces quotes inside values so the pair format never breaks', () => {
+        expect(trackerExports_formatActionAttrs({ title: 'Say "hi"' })).toBe('title="Say \'hi\'"');
     });
 });
 
@@ -128,7 +122,8 @@ describe('installUiTracker', () => {
 
         const lines = await logLines();
         const line = lines.find((entry) => entry.includes('[webview:ui] click'));
-        expect(line).toContain('"Refresh"');
+        expect(line).toContain('kind="button"');
+        expect(line).toContain('label="Refresh"');
     });
 
     it('logs route changes through router.afterEach', async () => {
@@ -142,7 +137,7 @@ describe('installUiTracker', () => {
 
         const lines = await logLines();
         expect(
-            lines.some((entry) => entry.includes('[webview:ui] navigate /feed -> /tools/logs'))
+            lines.some((entry) => entry.includes('[webview:ui] navigate from="/feed" to="/tools/logs"'))
         ).toBe(true);
     });
 
@@ -166,9 +161,9 @@ describe('installUiTracker', () => {
         // jsdom runs MutationObserver callbacks as microtasks; flush them.
         await new Promise((resolve) => setTimeout(resolve, 0));
         const lines = await logLines();
-        const line = lines.find((entry) => entry.includes('[webview:ui] dialog opened'));
-        expect(line).toContain('"Delete friend"');
-        expect(line).toContain('This cannot be undone.');
+        const line = lines.find((entry) => entry.includes('[webview:ui] dialog-opened'));
+        expect(line).toContain('title="Delete friend"');
+        expect(line).toContain('description="This cannot be undone."');
     });
 
     it('logs each dialog element only once', async () => {
@@ -182,7 +177,7 @@ describe('installUiTracker', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
         await new Promise((resolve) => setTimeout(resolve, 0));
         const lines = await logLines();
-        const dialogLines = lines.filter((entry) => entry.includes('dialog opened: "Twice?"'));
+        const dialogLines = lines.filter((entry) => entry.includes('dialog-opened title="Twice?"'));
         expect(dialogLines).toHaveLength(1);
     });
 });

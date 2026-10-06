@@ -53,17 +53,6 @@ export function describePath(element) {
     return parts.join(' < ');
 }
 
-/** One-line description of a clicked element. */
-export function describeElement(element) {
-    if (!(element instanceof Element)) return `${element}`;
-    const label = describeLabel(element);
-    const path = describePath(element);
-    const kind = element.getAttribute('role') || element.tagName.toLowerCase();
-    const labelPart = label ? ` "${label}"` : '';
-    const pathPart = path ? ` [${path}]` : '';
-    return `<${kind}>${labelPart}${pathPart}`;
-}
-
 /**
  * Finds a dialog element among mutation-added nodes. reka-ui dialogs render
  * `[role="dialog"]` content with a `[data-slot="dialog-title"]` heading.
@@ -81,16 +70,21 @@ export function findDialogInAddedNodes(addedNodes) {
     return null;
 }
 
-function describeDialog(dialog) {
-    const title = dialog.querySelector?.('[data-slot="dialog-title"]');
-    const description = dialog.querySelector?.('[data-slot="dialog-description"]');
-    const clean = (text) => (text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT_LENGTH);
-    const parts = [];
-    const titleText = clean(title?.textContent);
-    if (titleText) parts.push(`"${titleText}"`);
-    const descriptionText = clean(description?.textContent);
-    if (descriptionText) parts.push(descriptionText);
-    return parts.join(' — ') || describePath(dialog);
+/**
+ * Serializes action attributes as `key="value"` pairs — the message stays
+ * one single line and human-readable, while `parseUiAction()` in logParse
+ * can turn it back into structured fields for the viewer's action timeline.
+ * Quotes inside values are replaced so the pair format never breaks.
+ */
+export function formatActionAttrs(attrs) {
+    return Object.entries(attrs)
+        .filter(([, value]) => value)
+        .map(([key, value]) => `${key}="${String(value).replace(/"/g, "'")}"`)
+        .join(' ');
+}
+
+function logAction(action, attrs) {
+    logger.info('webview:ui', `${action} ${formatActionAttrs(attrs)}`);
 }
 
 /**
@@ -105,7 +99,12 @@ export function installUiTracker(router) {
             try {
                 const target = event.target instanceof Element ? event.target : null;
                 if (!target) return;
-                logger.info('webview:ui', `click ${describeElement(target)}`);
+                const kind = target.getAttribute('role') || target.tagName.toLowerCase();
+                logAction('click', {
+                    kind,
+                    label: describeLabel(target),
+                    path: describePath(target)
+                });
             } catch {
                 // tracking must never break the click itself
             }
@@ -122,7 +121,13 @@ export function installUiTracker(router) {
                 const dialog = findDialogInAddedNodes(mutations);
                 if (!dialog || reported.has(dialog)) return;
                 reported.add(dialog);
-                logger.info('webview:ui', `dialog opened: ${describeDialog(dialog)}`);
+                const clean = (text) => (text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT_LENGTH);
+                const title = dialog.querySelector?.('[data-slot="dialog-title"]');
+                const description = dialog.querySelector?.('[data-slot="dialog-description"]');
+                logAction('dialog-opened', {
+                    title: clean(title?.textContent),
+                    description: clean(description?.textContent)
+                });
             } catch {
                 // ignore
             }
@@ -138,7 +143,7 @@ export function installUiTracker(router) {
         router.afterEach((to, from) => {
             try {
                 if (from.fullPath === to.fullPath) return;
-                logger.info('webview:ui', `navigate ${from.fullPath || '(start)'} -> ${to.fullPath}`);
+                logAction('navigate', { from: from.fullPath || '(start)', to: to.fullPath });
             } catch {
                 // ignore
             }

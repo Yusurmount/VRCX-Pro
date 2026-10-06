@@ -1,6 +1,22 @@
 <template>
     <div class="x-container x-container--auto-height flex flex-col">
         <div class="flex flex-wrap items-center gap-2 py-1">
+            <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                :model-value="viewMode"
+                @update:model-value="setViewMode">
+                <ToggleGroupItem value="logs" class="gap-1 px-2">
+                    <ScrollText class="size-3.5" />
+                    {{ t('view.logs.tab_logs') }}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="actions" class="gap-1 px-2">
+                    <MousePointerClick class="size-3.5" />
+                    {{ t('view.logs.tab_actions') }}
+                </ToggleGroupItem>
+            </ToggleGroup>
+
             <Select v-model="selectedStamp">
                 <SelectTrigger size="sm" class="w-52">
                     <SelectValue :placeholder="t('view.logs.session')" />
@@ -12,6 +28,7 @@
                 </SelectContent>
             </Select>
 
+            <template v-if="viewMode === 'logs'">
             <DropdownMenu>
                 <DropdownMenuTrigger as-child>
                     <Button size="sm" variant="outline">
@@ -49,6 +66,7 @@
                     </DropdownMenuCheckboxItem>
                 </DropdownMenuContent>
             </DropdownMenu>
+            </template>
 
             <Input v-model="searchQuery" :placeholder="t('view.logs.search_placeholder')" class="w-56" />
 
@@ -64,24 +82,47 @@
         </div>
 
         <div class="px-1 pb-1 text-xs text-muted-foreground">
-            {{ t('view.logs.entries_count', { count: filteredEntries.length }) }}
+            {{ t('view.logs.entries_count', { count: displayEntries.length }) }}
         </div>
 
         <div ref="scrollRef" class="log-viewer__scroll flex-1 min-h-0 overflow-auto rounded-md border border-border bg-background">
-            <div v-if="filteredEntries.length" :style="{ height: `${totalSize}px`, position: 'relative' }">
+            <div v-if="displayEntries.length" :style="{ height: `${totalSize}px`, position: 'relative' }">
                 <div
                     v-for="virtualItem in virtualItems"
                     :key="virtualItem.key"
                     :data-index="virtualItem.index"
                     :ref="virtualizer.measureElement"
                     class="log-viewer__row"
+                    :class="{ 'log-viewer__row--action': viewMode === 'actions' }"
                     :style="{ transform: `translateY(${virtualItem.start}px)` }">
-                    <span class="log-viewer__timestamp">{{ filteredEntries[virtualItem.index].timestamp }}</span>
-                    <span class="log-viewer__level" :class="levelClass(filteredEntries[virtualItem.index].level)">
-                        {{ filteredEntries[virtualItem.index].level.toUpperCase() }}
-                    </span>
-                    <Badge variant="outline" class="shrink-0 font-normal">{{ filteredEntries[virtualItem.index].origin }}</Badge>
-                    <span class="log-viewer__message">{{ filteredEntries[virtualItem.index].message }}</span>
+                    <template v-if="viewMode === 'logs'">
+                        <span class="log-viewer__timestamp">{{ displayEntries[virtualItem.index].timestamp }}</span>
+                        <span class="log-viewer__level" :class="levelClass(displayEntries[virtualItem.index].level)">
+                            {{ displayEntries[virtualItem.index].level.toUpperCase() }}
+                        </span>
+                        <Badge variant="outline" class="shrink-0 font-normal">{{ displayEntries[virtualItem.index].origin }}</Badge>
+                        <span class="log-viewer__message">{{ displayEntries[virtualItem.index].message }}</span>
+                    </template>
+                    <template v-else>
+                        <div class="log-viewer__action-main">
+                            <span class="log-viewer__timestamp">{{ displayEntries[virtualItem.index].timestamp }}</span>
+                            <component
+                                :is="actionMeta(displayEntries[virtualItem.index]).icon"
+                                class="size-4 shrink-0"
+                                :class="actionMeta(displayEntries[virtualItem.index]).class" />
+                            <Badge variant="outline" class="shrink-0 font-normal">
+                                {{ t(actionMeta(displayEntries[virtualItem.index]).labelKey) }}
+                            </Badge>
+                            <span class="log-viewer__message font-sans">
+                                {{ actionMeta(displayEntries[virtualItem.index]).primary }}
+                            </span>
+                        </div>
+                        <div
+                            v-if="actionMeta(displayEntries[virtualItem.index]).secondary"
+                            class="log-viewer__action-secondary">
+                            {{ actionMeta(displayEntries[virtualItem.index]).secondary }}
+                        </div>
+                    </template>
                 </div>
             </div>
             <div v-else-if="!loading" class="grid place-items-center min-h-40 text-sm text-muted-foreground">
@@ -95,13 +136,14 @@
     import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
     import { useI18n } from 'vue-i18n';
     import { useVirtualizer } from '@tanstack/vue-virtual';
-    import { RefreshCw, ChevronDown } from 'lucide-vue-next';
+    import { MousePointerClick, MessageSquare, Route, ScrollText, RefreshCw, ChevronDown } from 'lucide-vue-next';
 
     import { Button } from '@/components/ui/button';
     import { Badge } from '@/components/ui/badge';
     import { Input } from '@/components/ui/input';
     import { Switch } from '@/components/ui/switch';
     import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+    import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
     import {
         DropdownMenu,
         DropdownMenuCheckboxItem,
@@ -115,6 +157,7 @@
         formatSessionLabel,
         groupLogSessions,
         parseLogBody,
+        parseUiAction,
         sortEntries
     } from '../../services/logging/logParse';
 
@@ -125,6 +168,7 @@
     const FOLLOW_INTERVAL_MS = 3000;
 
     const sessions = ref([]);
+    const viewMode = ref('logs'); // 'logs' | 'actions'
     const selectedStamp = ref('');
     const selectedLevels = ref([]);
     const selectedSources = ref([]);
@@ -149,11 +193,50 @@
         })
     );
 
+    // Actions view isolates the `webview:ui` interaction trail; the log
+    // filters (level/source) stay meaningful only in the logs view.
+    const displayEntries = computed(() =>
+        viewMode.value === 'actions'
+            ? filteredEntries.value.filter((entry) => entry.source === 'webview:ui')
+            : filteredEntries.value
+    );
+
+    const ACTION_META = {
+        click: { icon: MousePointerClick, class: 'text-sky-500', labelKey: 'view.logs.action_click' },
+        'dialog-opened': { icon: MessageSquare, class: 'text-violet-500', labelKey: 'view.logs.action_dialog' },
+        navigate: { icon: Route, class: 'text-emerald-500', labelKey: 'view.logs.action_navigate' }
+    };
+
+    function actionMeta(entry) {
+        const action = parseUiAction(entry.message);
+        const meta = (action && ACTION_META[action.action]) || {
+            icon: MousePointerClick,
+            class: '',
+            labelKey: 'view.logs.action_click'
+        };
+        let primary = entry.message;
+        let secondary = '';
+        if (action?.action === 'click') {
+            primary = action.label || `<${action.kind || ''}>`;
+            secondary = action.path || '';
+        } else if (action?.action === 'dialog-opened') {
+            primary = action.title || t('view.logs.action_dialog');
+            secondary = action.description || '';
+        } else if (action?.action === 'navigate') {
+            primary = `${action.from || ''} → ${action.to || ''}`;
+        }
+        return { ...meta, primary, secondary };
+    }
+
+    function setViewMode(mode) {
+        if (mode) viewMode.value = mode;
+    }
+
     const virtualizer = useVirtualizer(
         computed(() => ({
-            count: filteredEntries.value.length,
+            count: displayEntries.value.length,
             getScrollElement: () => scrollRef.value,
-            estimateSize: () => 22,
+            estimateSize: () => (viewMode.value === 'actions' ? 40 : 22),
             overscan: 20
         }))
     );
@@ -284,6 +367,31 @@
         font-family: var(--mono, ui-monospace, monospace);
         font-size: 12px;
         line-height: 18px;
+    }
+
+    .log-viewer__row--action {
+        flex-direction: column;
+        gap: 2px;
+        padding: 4px 8px;
+        border-bottom: 1px solid var(--border);
+        font-family: inherit;
+    }
+
+    .log-viewer__action-main {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .log-viewer__action-secondary {
+        padding-left: 8px;
+        font-size: 11px;
+        line-height: 15px;
+        color: var(--muted-foreground);
+        font-family: var(--mono, ui-monospace, monospace);
+        white-space: pre-wrap;
+        word-break: break-all;
     }
 
     .log-viewer__timestamp {
