@@ -165,7 +165,13 @@
     const UI_SOURCE = 'ui';
 
     const availableSources = computed(() => {
-        const origins = new Set(entries.value.map((entry) => entry.origin));
+        // webview:ui entries belong to the 'ui' pseudo-source only; the plain
+        // 'webview' source stays free of the interaction trail.
+        const origins = new Set(
+            entries.value
+                .filter((entry) => entry.source !== 'webview:ui')
+                .map((entry) => entry.origin)
+        );
         const list = [...origins].sort();
         if (entries.value.some((entry) => entry.source === 'webview:ui')) {
             list.push(UI_SOURCE);
@@ -176,23 +182,17 @@
     const filteredEntries = computed(() => {
         const hasUi = selectedSources.value.includes(UI_SOURCE);
         const restSources = selectedSources.value.filter((source) => source !== UI_SOURCE);
-        // Empty source selection = no filtering; 'ui' only ever restricts.
-        if (!hasUi) {
-            return filterEntries(entries.value, {
-                levels: selectedLevels.value,
-                sources: selectedSources.value,
-                query: searchQuery.value
-            });
-        }
-        return filterEntries(entries.value, {
+        const base = filterEntries(entries.value, {
             levels: selectedLevels.value,
             sources: restSources.length ? restSources : null,
             query: searchQuery.value
-        }).filter(
-            (entry) =>
-                entry.source === 'webview:ui' ||
-                (restSources.length && restSources.includes(entry.origin))
-        );
+        });
+        // Empty source selection = no filtering (but ui entries still only
+        // show under the 'ui' pseudo-source, never mixed into 'webview').
+        return base.filter((entry) => {
+            if (entry.source === 'webview:ui') return hasUi;
+            return !hasUi || restSources.includes(entry.origin);
+        });
     });
 
     const displayEntries = filteredEntries;
