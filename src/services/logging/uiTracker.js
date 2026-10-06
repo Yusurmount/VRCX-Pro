@@ -12,20 +12,61 @@ import { logger } from './logger.js';
 
 const MAX_TEXT_LENGTH = 80;
 const MAX_PATH_DEPTH = 4;
+// A subtree text longer than this means the element is a big container
+// (whole toolbar / page body) rather than a named control — recording it
+// produces run-on garbage like "等级: 全部 来源: … 刷新147 条…".
+const MAX_SUBTREE_LABEL_LENGTH = 60;
+const NON_CONTENT_TAGS = /^(script|style|noscript|template)$/i;
+// reka-ui internals that appear on every host element and carry no meaning.
+const NOISE_COMPONENTS = new Set([
+    'Primitive',
+    'PrimitiveSlot',
+    'Slot',
+    'Presence',
+    'VisuallyHidden',
+    'SlotClone'
+]);
 
-/** Extracts the most meaningful visible label of an element. */
+function collapseWhitespace(text) {
+    return typeof text === 'string' ? text.replace(/\s+/g, ' ').trim() : '';
+}
+
+/** Text of the element's own text nodes, excluding descendants. */
+function ownText(element) {
+    return [...element.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent)
+        .join(' ');
+}
+
+/**
+ * Extracts the most meaningful visible label of an element: deliberate
+ * attributes first, then the element's own text, then its subtree text —
+ * but only while the subtree is small enough to be a real label and the
+ * element can even contain text.
+ */
 export function describeLabel(element) {
     if (!(element instanceof Element)) return '';
-    const candidates = [
+    if (NON_CONTENT_TAGS.test(element.tagName)) return '';
+    const attrCandidates = [
         element.getAttribute('aria-label'),
         element.getAttribute('title'),
-        element.getAttribute('placeholder'),
-        element.textContent
+        element.getAttribute('placeholder')
     ];
-    for (const candidate of candidates) {
-        if (typeof candidate !== 'string') continue;
-        const trimmed = candidate.replace(/\s+/g, ' ').trim();
+    for (const candidate of attrCandidates) {
+        const trimmed = collapseWhitespace(candidate);
         if (trimmed) return trimmed.slice(0, MAX_TEXT_LENGTH);
+    }
+    if (/^(input|select|textarea)$/i.test(element.tagName)) return '';
+    // Any text source longer than the cap means "clicked somewhere inside a
+    // big container" — not a meaningful label, so record nothing.
+    const own = collapseWhitespace(ownText(element));
+    if (own && own.length <= MAX_SUBTREE_LABEL_LENGTH) {
+        return own;
+    }
+    const subtree = collapseWhitespace(element.textContent);
+    if (subtree && subtree.length <= MAX_SUBTREE_LABEL_LENGTH) {
+        return subtree;
     }
     return '';
 }
@@ -86,8 +127,11 @@ const ICON_CLASS_PATTERN = /\b(?:ri|lu)-[a-z0-9-]+\b/i;
 export function resolveClickTarget(target) {
     const actionable =
         target instanceof Element ? target.closest(ACTIONABLE_SELECTOR) || target : target;
+    // A big container between the target and the real control can swallow the
+    // label; the clicked node itself is tried as a better source first.
     const label =
         describeLabel(actionable) ||
+        describeLabel(target) ||
         iconHint(target) ||
         iconHint(actionable);
     const kind = actionable instanceof Element ? actionable.getAttribute('role') || actionable.tagName.toLowerCase() : '';
@@ -105,7 +149,7 @@ function iconHint(element) {
     return match ? match[0] : '';
 }
 
-/** Nearest Vue SFC name up the DOM (e.g. `ToolItem`, `SettingsGroup`). */
+/** Nearest meaningful Vue SFC name up the DOM (e.g. `ToolItem`). */
 export function componentHint(element) {
     let node = element;
     for (let depth = 0; node && depth < 15; depth++, node = node.parentElement) {
@@ -116,7 +160,9 @@ export function componentHint(element) {
             return '';
         }
         const name = instance?.type?.__name || instance?.type?.name;
-        if (typeof name === 'string' && name) return name;
+        if (typeof name === 'string' && name && !NOISE_COMPONENTS.has(name)) {
+            return name;
+        }
     }
     return '';
 }

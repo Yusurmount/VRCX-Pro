@@ -35,6 +35,19 @@ describe('resolveClickTarget', () => {
         expect(resolveClickTarget(null)).toEqual({ kind: '', label: '', path: '', component: '' });
     });
 
+    it('falls back to the clicked node when the ancestor is a big container', () => {
+        const actionable = document.createElement('div');
+        actionable.setAttribute('data-slot', 'badge');
+        actionable.textContent = 'x '.repeat(60); // huge subtree, no label
+        const target = document.createElement('span');
+        target.textContent = 'leaf label';
+        actionable.appendChild(target);
+        document.body.appendChild(actionable);
+        const result = resolveClickTarget(target);
+        expect(result.label).toBe('leaf label');
+        expect(result.kind).toBe('div');
+    });
+
     it('includes the nearest Vue component name', () => {
         const button = document.createElement('button');
         button.textContent = 'Save';
@@ -51,6 +64,22 @@ describe('resolveClickTarget', () => {
         const el = document.createElement('div');
         document.body.appendChild(el);
         expect(componentHint(el)).toBe('');
+    });
+
+    it('skips reka-ui internal component names', () => {
+        const el = document.createElement('div');
+        const wrapper = document.createElement('div');
+        wrapper.appendChild(el);
+        Object.defineProperty(el, '__vueParentComponent', {
+            value: { type: { __name: 'PrimitiveSlot' } },
+            configurable: true
+        });
+        Object.defineProperty(wrapper, '__vueParentComponent', {
+            value: { type: { __name: 'ToolItem' } },
+            configurable: true
+        });
+        document.body.appendChild(wrapper);
+        expect(componentHint(el)).toBe('ToolItem');
     });
 });
 
@@ -71,6 +100,32 @@ describe('describeLabel', () => {
     it('returns empty for non-elements', () => {
         expect(describeLabel(null)).toBe('');
         expect(describeLabel('x')).toBe('');
+    });
+
+    it('rejects a huge subtree text (big container, not a label)', () => {
+        const container = document.createElement('div');
+        container.textContent = 'a '.repeat(50);
+        expect(describeLabel(container)).toBe('');
+    });
+
+    it('ignores non-content elements like style', () => {
+        const style = document.createElement('style');
+        style.textContent = '.a { color: red }';
+        expect(describeLabel(style)).toBe('');
+    });
+
+    it('prefers own text over subtree text', () => {
+        const outer = document.createElement('div');
+        outer.appendChild(document.createTextNode('outer text'));
+        const child = document.createElement('span');
+        child.textContent = 'child text';
+        outer.appendChild(child);
+        expect(describeLabel(outer)).toBe('outer text');
+        expect(describeLabel(child)).toBe('child text');
+    });
+
+    it('returns empty for form controls without attributes', () => {
+        expect(describeLabel(document.createElement('input'))).toBe('');
     });
 });
 
