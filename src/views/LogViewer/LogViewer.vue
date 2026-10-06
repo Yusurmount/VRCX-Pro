@@ -12,33 +12,43 @@
                 </SelectContent>
             </Select>
 
-            <ToggleGroup
-                type="multiple"
-                variant="outline"
-                size="sm"
-                spacing="1"
-                :model-value="selectedLevels"
-                @update:model-value="selectedLevels = $event || []">
-                <ToggleGroupItem
-                    v-for="level in LOG_LEVELS"
-                    :key="level"
-                    :value="level"
-                    :class="levelItemClass(level)">
-                    {{ t(`view.logs.level`) }}: {{ level }}
-                </ToggleGroupItem>
-            </ToggleGroup>
+            <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                    <Button size="sm" variant="outline">
+                        {{ t('view.logs.level') }}: {{ levelTriggerLabel }}
+                        <ChevronDown class="ml-1 h-3.5 w-3.5 opacity-70" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" class="w-40">
+                    <DropdownMenuCheckboxItem
+                        v-for="level in LOG_LEVELS"
+                        :key="level"
+                        :model-value="selectedLevels.includes(level)"
+                        @select.prevent
+                        @update:modelValue="toggleLevel(level)">
+                        <span :class="levelClass(level)">{{ level }}</span>
+                    </DropdownMenuCheckboxItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
 
-            <ToggleGroup
-                type="multiple"
-                variant="outline"
-                size="sm"
-                spacing="1"
-                :model-value="selectedSources"
-                @update:model-value="selectedSources = $event || []">
-                <ToggleGroupItem v-for="source in availableSources" :key="source" :value="source">
-                    {{ t('view.logs.source') }}: {{ source }}
-                </ToggleGroupItem>
-            </ToggleGroup>
+            <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                    <Button size="sm" variant="outline">
+                        {{ t('view.logs.source') }}: {{ sourceTriggerLabel }}
+                        <ChevronDown class="ml-1 h-3.5 w-3.5 opacity-70" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" class="w-48">
+                    <DropdownMenuCheckboxItem
+                        v-for="source in availableSources"
+                        :key="source"
+                        :model-value="selectedSources.includes(source)"
+                        @select.prevent
+                        @update:modelValue="toggleSource(source)">
+                        {{ source }}
+                    </DropdownMenuCheckboxItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
 
             <Input v-model="searchQuery" :placeholder="t('view.logs.search_placeholder')" class="w-56" />
 
@@ -85,14 +95,19 @@
     import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
     import { useI18n } from 'vue-i18n';
     import { useVirtualizer } from '@tanstack/vue-virtual';
-    import { RefreshCw } from 'lucide-vue-next';
+    import { RefreshCw, ChevronDown } from 'lucide-vue-next';
 
     import { Button } from '@/components/ui/button';
     import { Badge } from '@/components/ui/badge';
     import { Input } from '@/components/ui/input';
     import { Switch } from '@/components/ui/switch';
     import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-    import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+    import {
+        DropdownMenu,
+        DropdownMenuCheckboxItem,
+        DropdownMenuContent,
+        DropdownMenuTrigger
+    } from '@/components/ui/dropdown-menu';
 
     import {
         LOG_LEVELS,
@@ -146,7 +161,25 @@
     const virtualItems = computed(() => virtualizer.value?.getVirtualItems?.() ?? []);
     const totalSize = computed(() => virtualizer.value?.getTotalSize?.() ?? 0);
 
-    const levelItemClass = (level) => (selectedLevels.value.includes(level) ? levelClass(level) : '');
+    // Empty selection = no filtering, shown as "全部" on the trigger button.
+    const levelTriggerLabel = computed(() =>
+        selectedLevels.value.length ? selectedLevels.value.join(', ') : t('view.logs.all')
+    );
+    const sourceTriggerLabel = computed(() =>
+        selectedSources.value.length ? selectedSources.value.join(', ') : t('view.logs.all')
+    );
+
+    function toggleLevel(level) {
+        selectedLevels.value = selectedLevels.value.includes(level)
+            ? selectedLevels.value.filter((item) => item !== level)
+            : [...selectedLevels.value, level];
+    }
+
+    function toggleSource(source) {
+        selectedSources.value = selectedSources.value.includes(source)
+            ? selectedSources.value.filter((item) => item !== source)
+            : [...selectedSources.value, source];
+    }
 
     const levelClass = (level) => {
         switch (level) {
