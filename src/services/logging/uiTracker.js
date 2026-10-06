@@ -70,6 +70,38 @@ export function findDialogInAddedNodes(addedNodes) {
     return null;
 }
 
+const ACTIONABLE_SELECTOR =
+    'button,a,input,select,textarea,label,[role="button"],[role="menuitem"],' +
+    '[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],' +
+    '[role="switch"],[role="checkbox"],[role="radio"],[data-slot]';
+const ICON_CLASS_PATTERN = /\b(?:ri|lu)-[a-z0-9-]+\b/i;
+
+/**
+ * Resolves the label of a clicked element. Icon-only buttons have no text,
+ * so the lookup walks up to the actionable ancestor and, as a last resort,
+ * uses the icon class name (e.g. `ri-settings-line`) as a readable hint.
+ */
+export function resolveClickTarget(target) {
+    const actionable =
+        target instanceof Element ? target.closest(ACTIONABLE_SELECTOR) || target : target;
+    const label =
+        describeLabel(actionable) ||
+        iconHint(target) ||
+        iconHint(actionable);
+    const kind = actionable instanceof Element ? actionable.getAttribute('role') || actionable.tagName.toLowerCase() : '';
+    return { kind, label, path: describePath(target) };
+}
+
+function iconHint(element) {
+    if (!(element instanceof Element)) return '';
+    const icon = [element, ...element.querySelectorAll('i,span,svg')].find((node) =>
+        ICON_CLASS_PATTERN.test(typeof node.className === 'string' ? node.className : '')
+    );
+    if (!icon) return '';
+    const match = ICON_CLASS_PATTERN.exec(icon.className);
+    return match ? match[0] : '';
+}
+
 /**
  * Serializes action attributes as `key="value"` pairs — the message stays
  * one single line and human-readable, while `parseUiAction()` in logParse
@@ -99,12 +131,8 @@ export function installUiTracker(router) {
             try {
                 const target = event.target instanceof Element ? event.target : null;
                 if (!target) return;
-                const kind = target.getAttribute('role') || target.tagName.toLowerCase();
-                logAction('click', {
-                    kind,
-                    label: describeLabel(target),
-                    path: describePath(target)
-                });
+                const { kind, label, path } = resolveClickTarget(target);
+                logAction('click', { kind, label, path });
             } catch {
                 // tracking must never break the click itself
             }
@@ -126,7 +154,10 @@ export function installUiTracker(router) {
                 const description = dialog.querySelector?.('[data-slot="dialog-description"]');
                 logAction('dialog-opened', {
                     title: clean(title?.textContent),
-                    description: clean(description?.textContent)
+                    description: clean(description?.textContent),
+                    // Untitled dialogs (confirm boxes etc.) still carry text;
+                    // a content snippet keeps the row meaningful.
+                    content: clean(dialog.textContent)
                 });
             } catch {
                 // ignore
@@ -143,7 +174,12 @@ export function installUiTracker(router) {
         router.afterEach((to, from) => {
             try {
                 if (from.fullPath === to.fullPath) return;
-                logAction('navigate', { from: from.fullPath || '(start)', to: to.fullPath });
+                logAction('navigate', {
+                    from: from.fullPath || '(start)',
+                    to: to.fullPath,
+                    from_name: from.name ? String(from.name) : '',
+                    to_name: to.name ? String(to.name) : ''
+                });
             } catch {
                 // ignore
             }
