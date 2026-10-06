@@ -272,6 +272,8 @@ Store 按职责分为四类；数量以 `src/stores/index.js` 的实际导出为
 - 设置类 Store 通过 `ConfigRepository` (SQLite KV) 持久化
 - Store 通过 `createGlobalStores()` 在启动时统一实例化
 
+**应用运行时长（`vrcx` store `appStartAt`）**：以**后端 sidecar 进程启动时间**为基准（`AppApi.GetProcessStartTime()`，`vrcx.js` `init()` 时回填，失败回落 `Date.now()`）。sidecar 由 Rust 壳在应用启动时拉起且跨页面刷新存活（`start_dotnet_sidecar` 幂等），因此 Ctrl+F5 强刷不会重置状态栏的「运行时长」（`StatusBar.vue`）；不要把 `appStartAt` 改回前端 `Date.now()` 语义，那会在每次页面刷新时归零。
+
 ### 6.3 Coordinators（协调器）
 
 协调器是编排层，处理跨多个 Store 和 Service 的复杂工作流。
@@ -618,7 +620,7 @@ router.isReady() + window.load ─────────┘
 |------|------|
 | `VRCXStorage` | KV 存储（Get/Set/Remove/GetAll），持久化到 storage.json |
 | `SQLite` | SQL 执行（SELECT/INSERT/UPDATE/DELETE/PRAGMA/VACUUM/CREATE/ALTER/DROP），带安全校验 |
-| `AppApi` | 版本信息、语言、剪贴板、启动注册表、更新下载/检查/取消、重启、VRChat 路径 |
+| `AppApi` | 版本信息、语言、剪贴板、启动注册表、更新下载/检查/取消、重启、VRChat 路径、进程启动时间（GetProcessStartTime） |
 | `WebApi` | HTTP 请求代理（Cookie 管理、图片上传、代理配置、60s 超时） |
 
 **调度模型：** 读循环逐行读取请求，经信号量（32 并发上限）背压后以独立任务执行，响应在锁内逐行写出（乱序完成，按 id 路由）；stdin EOF 时等待全部在途响应写出后再退出。错误响应回显请求 id。
