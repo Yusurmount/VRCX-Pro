@@ -6,6 +6,7 @@ import {
     groupLogSessions,
     parseLogBody,
     parseLogLine,
+    parseUiAction,
     sortEntries
 } from '../logParse';
 
@@ -123,6 +124,41 @@ describe('groupLogSessions', () => {
     it('tolerates empty input', () => {
         expect(groupLogSessions([])).toEqual([]);
         expect(groupLogSessions(null)).toEqual([]);
+    });
+});
+
+describe('parseUiAction', () => {
+    it('parses a structured click action', () => {
+        const action = parseUiAction('click kind="button" label="Refresh" path="button#r < div.t"');
+        expect(action).toEqual({
+            action: 'click',
+            kind: 'button',
+            label: 'Refresh',
+            path: 'button#r < div.t'
+        });
+    });
+
+    it('parses dialog and navigate actions', () => {
+        expect(parseUiAction('dialog-opened title="T" description="D"')).toEqual({
+            action: 'dialog-opened',
+            title: 'T',
+            description: 'D'
+        });
+        expect(parseUiAction('navigate from="/feed" to="/tools/logs"')).toEqual({
+            action: 'navigate',
+            from: '/feed',
+            to: '/tools/logs'
+        });
+    });
+
+    it('tolerates missing attributes', () => {
+        expect(parseUiAction('click')).toEqual({ action: 'click' });
+    });
+
+    it('returns null for non-action messages', () => {
+        expect(parseUiAction('some plain log message')).toBeNull();
+        expect(parseUiAction('clicked something')).toBeNull();
+        expect(parseUiAction(null)).toBeNull();
     });
 });
 
