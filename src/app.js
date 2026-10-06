@@ -19,11 +19,14 @@ import { installRuntimeBridge } from './platform/runtime.js';
 import { backendReadyPromise } from './platform/bootReady.js';
 import { initWindowZoom } from './services/windowZoom.js';
 import { install as installAppLogger, installVueErrorHandlers } from './services/logging/logger.js';
+import { installUiTracker } from './services/logging/uiTracker.js';
 
 installRuntimeBridge();
 // Tee console output / global errors into the session log before anything
 // else runs, so boot failures are captured too.
 installAppLogger();
+// Record user actions (clicks, dialogs, navigation) into the session log.
+installUiTracker(router);
 
 // Boot screen: wait for BOTH backend ready AND frontend components loaded
 const boot = document.getElementById('app-boot');
