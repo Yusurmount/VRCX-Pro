@@ -234,6 +234,13 @@ declare global {
         GetVRChatScreenshotsLocation(): Promise<string>;
         GetVRChatCacheLocation(): Promise<string>;
         OpenVrcxAppDataFolder(): Promise<boolean>;
+        OpenAppLogFolder(): Promise<boolean>;
+
+        // App log (session file logging)
+        WriteAppLogs(lines: string[]): Promise<boolean>;
+        SetLogSettings(maxFileSizeMb: number, retentionDays: number): Promise<boolean>;
+        GetAppLogFiles(): Promise<{ name: string; sizeBytes: number; lastWriteTimeUtc: string }[]>;
+        ReadAppLog(fileName: string, maxBytes?: number): Promise<string>;
         OpenVrcAppDataFolder(): Promise<boolean>;
         OpenVrcPhotosFolder(): Promise<boolean>;
         OpenUGCPhotosFolder(ugcPath?: string): Promise<boolean>;

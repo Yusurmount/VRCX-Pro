@@ -168,6 +168,31 @@ const toolDefinitions = [
         action: { type: 'route', routeName: 'database-management' }
     },
     {
+        key: 'log-viewer',
+        category: 'system',
+        iconKey: 'file-text',
+        navIcon: 'ri-file-list-3-line',
+        titleKey: 'view.tools.system_tools.log_viewer',
+        descriptionKey: 'view.tools.system_tools.log_viewer_description',
+        navEligible: true,
+        action: { type: 'route', routeName: 'log-viewer' }
+    },
+    {
+        key: 'open-log-folder',
+        category: 'system',
+        iconKey: 'folder-open',
+        navIcon: 'ri-folder-history-line',
+        titleKey: 'view.tools.system_tools.open_log_folder',
+        descriptionKey: 'view.tools.system_tools.open_log_folder_description',
+        navEligible: true,
+        action: {
+            type: 'app-api',
+            method: 'OpenAppLogFolder',
+            successMessageKey: 'message.file.folder_opened',
+            errorMessageKey: 'message.file.folder_missing'
+        }
+    },
+    {
         key: 'info-completion',
         category: 'system',
         iconKey: 'database',
