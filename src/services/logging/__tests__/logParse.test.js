@@ -155,6 +155,33 @@ describe('parseUiAction', () => {
         expect(parseUiAction('click')).toEqual({ action: 'click' });
     });
 
+    it('translates legacy pre-structured click lines', () => {
+        expect(parseUiAction('click <button> "Refresh" [button#r < div.t]')).toEqual({
+            action: 'click',
+            kind: 'button',
+            label: 'Refresh',
+            path: 'button#r < div.t'
+        });
+        expect(parseUiAction('click <i>')).toEqual({ action: 'click', kind: 'i', label: '', path: '' });
+    });
+
+    it('translates legacy dialog and navigate lines', () => {
+        expect(parseUiAction('dialog opened: \"Settings\"')).toEqual({
+            action: 'dialog-opened',
+            title: '\"Settings\"'
+        });
+        expect(parseUiAction('navigate /feed -> /tools/logs')).toEqual({
+            action: 'navigate',
+            from: '/feed',
+            to: '/tools/logs'
+        });
+        expect(parseUiAction('navigate (start) -> /')).toEqual({
+            action: 'navigate',
+            from: '',
+            to: '/'
+        });
+    });
+
     it('returns null for non-action messages', () => {
         expect(parseUiAction('some plain log message')).toBeNull();
         expect(parseUiAction('clicked something')).toBeNull();

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+    componentHint,
     describeLabel,
     describePath,
     findDialogInAddedNodes,
@@ -31,7 +32,25 @@ describe('resolveClickTarget', () => {
     });
 
     it('returns empty fields for non-elements', () => {
-        expect(resolveClickTarget(null)).toEqual({ kind: '', label: '', path: '' });
+        expect(resolveClickTarget(null)).toEqual({ kind: '', label: '', path: '', component: '' });
+    });
+
+    it('includes the nearest Vue component name', () => {
+        const button = document.createElement('button');
+        button.textContent = 'Save';
+        Object.defineProperty(button, '__vueParentComponent', {
+            value: { type: { __name: 'ToolItem' } },
+            configurable: true
+        });
+        document.body.appendChild(button);
+        expect(componentHint(button)).toBe('ToolItem');
+        expect(resolveClickTarget(button).component).toBe('ToolItem');
+    });
+
+    it('componentHint is empty outside Vue trees', () => {
+        const el = document.createElement('div');
+        document.body.appendChild(el);
+        expect(componentHint(el)).toBe('');
     });
 });
 
