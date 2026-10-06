@@ -4,8 +4,36 @@ import {
     describeLabel,
     describePath,
     findDialogInAddedNodes,
-    formatActionAttrs as trackerExports_formatActionAttrs
+    formatActionAttrs as trackerExports_formatActionAttrs,
+    resolveClickTarget
 } from '../uiTracker';
+
+describe('resolveClickTarget', () => {
+    it('walks up to the actionable ancestor for the label', () => {
+        const button = document.createElement('button');
+        button.textContent = 'Save';
+        const icon = document.createElement('i');
+        icon.className = 'ri-save-line';
+        button.appendChild(icon);
+        document.body.appendChild(button);
+        expect(resolveClickTarget(icon)).toMatchObject({ kind: 'button', label: 'Save' });
+    });
+
+    it('falls back to the icon class when nothing has text', () => {
+        const button = document.createElement('button');
+        const icon = document.createElement('i');
+        icon.className = 'ri-settings-line';
+        button.appendChild(icon);
+        document.body.appendChild(button);
+        const result = resolveClickTarget(icon);
+        expect(result.label).toBe('ri-settings-line');
+        expect(result.kind).toBe('button');
+    });
+
+    it('returns empty fields for non-elements', () => {
+        expect(resolveClickTarget(null)).toEqual({ kind: '', label: '', path: '' });
+    });
+});
 
 describe('describeLabel', () => {
     it('prefers aria-label over raw text', () => {
