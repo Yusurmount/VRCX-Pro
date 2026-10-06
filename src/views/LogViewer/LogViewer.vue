@@ -219,8 +219,9 @@
         let primary = entry.message;
         let secondary = '';
         if (action?.action === 'click') {
-            primary = action.label || (action.kind ? `<${action.kind}>` : t('view.logs.action_click'));
-            secondary = action.path || '';
+            primary =
+                action.label || action.component || (action.kind ? `<${action.kind}>` : t('view.logs.action_click'));
+            secondary = [action.component, action.path].filter(Boolean).join(' · ');
         } else if (action?.action === 'dialog-opened') {
             primary = action.title || action.description || action.content || t('view.logs.action_dialog');
             secondary = primary === action.title ? action.description || action.content || '' : '';

@@ -80,6 +80,8 @@ const ICON_CLASS_PATTERN = /\b(?:ri|lu)-[a-z0-9-]+\b/i;
  * Resolves the label of a clicked element. Icon-only buttons have no text,
  * so the lookup walks up to the actionable ancestor and, as a last resort,
  * uses the icon class name (e.g. `ri-settings-line`) as a readable hint.
+ * `component` is the nearest Vue component name (dev builds only — Vue
+ * attaches `__vueParentComponent` to host elements outside production).
  */
 export function resolveClickTarget(target) {
     const actionable =
@@ -89,7 +91,8 @@ export function resolveClickTarget(target) {
         iconHint(target) ||
         iconHint(actionable);
     const kind = actionable instanceof Element ? actionable.getAttribute('role') || actionable.tagName.toLowerCase() : '';
-    return { kind, label, path: describePath(target) };
+    const component = componentHint(target);
+    return { kind, label, component, path: describePath(target) };
 }
 
 function iconHint(element) {
@@ -100,6 +103,22 @@ function iconHint(element) {
     if (!icon) return '';
     const match = ICON_CLASS_PATTERN.exec(icon.className);
     return match ? match[0] : '';
+}
+
+/** Nearest Vue SFC name up the DOM (e.g. `ToolItem`, `SettingsGroup`). */
+export function componentHint(element) {
+    let node = element;
+    for (let depth = 0; node && depth < 15; depth++, node = node.parentElement) {
+        let instance;
+        try {
+            instance = node.__vueParentComponent;
+        } catch {
+            return '';
+        }
+        const name = instance?.type?.__name || instance?.type?.name;
+        if (typeof name === 'string' && name) return name;
+    }
+    return '';
 }
 
 /**
@@ -131,8 +150,8 @@ export function installUiTracker(router) {
             try {
                 const target = event.target instanceof Element ? event.target : null;
                 if (!target) return;
-                const { kind, label, path } = resolveClickTarget(target);
-                logAction('click', { kind, label, path });
+                const { kind, label, component, path } = resolveClickTarget(target);
+                logAction('click', { kind, label, component, path });
             } catch {
                 // tracking must never break the click itself
             }

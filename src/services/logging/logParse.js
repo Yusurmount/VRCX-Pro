@@ -99,20 +99,47 @@ function stringCompare(a, b) {
 
 const UI_ACTION_NAMES = new Set(['click', 'dialog-opened', 'navigate']);
 const ACTION_ATTR_PATTERN = /(\w+)="([^"]*)"/g;
+// Lines recorded before the structured key="value" format (the same session
+// file can contain both when the webview reloaded mid-session).
+const LEGACY_CLICK_PATTERN = /^click <([^>]*)>(?: "([^"]*)")?(?: \[(.*)\])?$/;
+const LEGACY_DIALOG_PATTERN = /^dialog opened: (.*)$/;
+const LEGACY_NAVIGATE_PATTERN = /^navigate (\S*) -> (\S*)$/;
 
 /**
  * Parses a structured `webview:ui` message produced by uiTracker
  * (`click kind="button" label="Refresh" path="..."` etc.) into an action
- * object. Returns null for anything that is not a known UI action, so
- * callers can fall back to plain message rendering.
+ * object. Older line shapes from a previous frontend build are translated
+ * to the same fields; anything else returns null so callers can fall back
+ * to plain message rendering.
  */
 export function parseUiAction(message) {
     if (typeof message !== 'string') return null;
-    const action = message.split(' ', 1)[0];
+    let action = message.split(' ', 1)[0];
+    // Legacy dialog lines start with `dialog opened:` instead of `dialog-opened`.
+    if (action === 'dialog' && message.startsWith('dialog opened: ')) {
+        action = 'dialog-opened';
+    }
     if (!UI_ACTION_NAMES.has(action)) return null;
     const attrs = {};
     for (const match of message.matchAll(ACTION_ATTR_PATTERN)) {
         attrs[match[1]] = match[2];
+    }
+    if (action === 'click' && !attrs.kind) {
+        const legacy = LEGACY_CLICK_PATTERN.exec(message);
+        if (legacy) {
+            attrs.kind = legacy[1] || '';
+            attrs.label = legacy[2] || '';
+            attrs.path = legacy[3] || '';
+        }
+    } else if (action === 'dialog-opened' && !attrs.title && !attrs.description && !attrs.content) {
+        const legacy = LEGACY_DIALOG_PATTERN.exec(message);
+        if (legacy) attrs.title = legacy[1] || '';
+    } else if (action === 'navigate' && !attrs.from && !attrs.to) {
+        const legacy = LEGACY_NAVIGATE_PATTERN.exec(message);
+        if (legacy) {
+            attrs.from = legacy[1] === '(start)' ? '' : legacy[1];
+            attrs.to = legacy[2] || '';
+        }
     }
     return { action, ...attrs };
 }
