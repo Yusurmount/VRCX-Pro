@@ -324,6 +324,7 @@ internal static class Program
     private static object? AppApiMethod(string method, JsonElement[] args) => method.ToLowerInvariant() switch
     {
         "getversion" => AppVersion,
+        "getprocessstarttime" => new DateTimeOffset(Process.GetCurrentProcess().StartTime).ToUnixTimeMilliseconds(),
         "currentlanguage" => "en",
         "currentculture" => "en-US",
         "getzoom" => 1d,

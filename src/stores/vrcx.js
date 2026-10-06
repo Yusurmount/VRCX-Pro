@@ -99,7 +99,9 @@ export const useVrcxStore = defineStore('Vrcx', () => {
     const maxTableSize = ref(DEFAULT_MAX_TABLE_SIZE);
     const searchLimit = ref(DEFAULT_SEARCH_LIMIT);
     const proxyServer = ref('');
-    const appStartAt = Date.now();
+    // 后端（sidecar）进程的启动时间；页面刷新后 store 重建，但 sidecar 不重启，
+    // 因此运行时长以它为基准，避免 Ctrl+F5 重置（见 init() 中的回填）。
+    const appStartAt = ref(Date.now());
 
     /**
      * 閼汇儱鐡ㄩ崒銊╂暛鐏忔碍婀拋鍓х枂閸掓瑥鍟撻崗銉╃帛鐠併倕鈧》绱濋柆鍨帳閸氼垰濮╅弮鏈佃鐞?IPC 瀵扳偓鏉╂柣鈧?
@@ -117,6 +119,18 @@ export const useVrcxStore = defineStore('Vrcx', () => {
      */
     async function init() {
         try {
+            try {
+                const backendStartAt = await window.AppApi?.GetProcessStartTime();
+                if (typeof backendStartAt === 'number' && backendStartAt > 0) {
+                    appStartAt.value = backendStartAt;
+                }
+            } catch (err) {
+                console.error(
+                    'Failed to get backend process start time:',
+                    err
+                );
+            }
+
             if (true) {
                 try {
                     window.platform.ipcRenderer.on(
