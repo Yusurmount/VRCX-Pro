@@ -48,6 +48,7 @@
 - [12. 构建与打包](#12-构建与打包)
 - [13. 与上游 VRCX 的差异](#13-与上游-vrcx-的差异)
 - [14. 常见问题](#14-常见问题)
+- [15. 应用日志系统](#15-应用日志系统)
 
 ---
 
@@ -990,3 +991,18 @@ VRChat API 触发 429 后自动降速。可在 **设置 → 高级 → VRChat AP
 - `236743d2` 余额进 store：`userStore.currentUserCredits` ref + websocket `economy-update` 事件实时更新钱包余额；InfoTab 改用 store。**注意**：上游直接 `userStore.currentUserCredits = x` 触发我们 no-restricted-syntax lint，改走 `setCurrentUserCredits` action
 
 **实机验证清单**：自己的资料页显示 VRC 余额；游戏内充值/消费后余额实时刷新；Economy Creator 用户头像旁蓝勾。
+
+---
+
+## 15. 应用日志系统（2026-10）
+
+按会话（程序启动到退出）落盘一份应用日志：`%AppData%\VRCX\logspp-<yyyyMMdd-HHmmss>.log`（会话戳由 Rust 壳生成，经 `--log-session=` 传给 sidecar，两端共用一个文件；超过设置的最大大小后轮转为 `.1`/`.2`…）。**一行一条**，格式：`2026-10-06T12:00:00.123+08:00 [error] [来源] 消息`，消息内换行转义为字面 `
+`。
+
+- **落盘中心 `.NET`**：`Dotnet/TauriBackend/FileLog.cs`（追加写/轮转/按天保留清理，`FileShare.ReadWrite` 允许并写）。sidecar 内部错误（`WebApi.cs` 的 `FileLog.Error`、`AppDomain.UnhandledException`）同步入文件；**LogWatcher 热路径零日志**。
+- **前端**：`src/services/logging/logger.js`——`install()`（app.js 最早调用）tee 全部 `console.*`（原输出不变）+ `window.onerror`/`unhandledrejection`/Vue `errorHandler`/`warnHandler`，内存缓冲 2s/50 条批量 `AppApi.WriteAppLogs` 刷写（error 立即刷，失败回灌缓冲）；新代码用 `logger.info(tag, msg)`。
+- **Rust 壳**：`lib.rs` `app_log()`（sidecar 响应路由告警、sidecar 启动成败、MCP 起停），按会话戳挑最高轮转分卷追加。
+- **设置（设置 > 通用 > 日志）**：`VRCX_logMaxFileSizeMB`（1–100，默认 10）、`VRCX_logRetentionDays`（1–90，默认 7），`useGeneralSettingsStore` 变更时 `AppApi.SetLogSettings` 下发（store 侧调用有 try/catch 兜底，测试环境 AppApi mock 无此方法也不能炸）。
+- **日志查看器**：工具 > 系统 > 日志查看器（路由 `tools/logs`，`src/views/LogViewer/LogViewer.vue`）——按会话选择、等级/来源（webview/sidecar/shell）多选、关键字过滤、富文本着色（虚拟滚动）、尾部跟随（3s 轮询）；数据走 `AppApi.GetAppLogFiles`/`ReadAppLog`（尾部截断 2MB，文件名白名单 `app-*.log` 防路径穿越）。另有「打开日志目录」工具项（`OpenAppLogFolder`）。
+- **测试**：`src/services/logging/__tests__/`（logParse 25 项中的解析/筛选/分组 + logger tee/flush/错误钩子）；sidecar 行为用手动 RPC 驱动验证过（WriteAppLogs/ReadAppLog/轮转/路径穿越防护）。
+

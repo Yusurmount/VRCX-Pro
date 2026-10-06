@@ -13,6 +13,141 @@ mod mcp;
 
 type PendingResponses = Arc<Mutex<HashMap<u64, (u64, mpsc::Sender<Value>)>>>;
 
+static SESSION_STAMP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// The logging session identity: the shell generates it once per app run and
+/// passes it to the .NET sidecar, so shell and sidecar lines share one
+/// `app-<stamp>.log` file. A failure to read the clock falls back to the
+/// process start time in whole seconds.
+fn session_stamp() -> &'static str {
+    SESSION_STAMP.get_or_init(|| {
+        let (year, month, day, hour, minute, second) = local_time();
+        format!("{year:04}{month:02}{day:02}-{hour:02}{minute:02}{second:02}")
+    })
+}
+
+/// Local wall-clock time as (year, month, day, hour, minute, second).
+#[cfg(target_os = "windows")]
+fn local_time() -> (u32, u32, u32, u32, u32, u32) {
+    use windows_sys::Win32::Foundation::SYSTEMTIME;
+    use windows_sys::Win32::System::SystemInformation::GetLocalTime;
+    let mut system_time: SYSTEMTIME = unsafe { std::mem::zeroed() };
+    unsafe { GetLocalTime(&mut system_time) };
+    (
+        system_time.wYear as u32,
+        system_time.wMonth as u32,
+        system_time.wDay as u32,
+        system_time.wHour as u32,
+        system_time.wMinute as u32,
+        system_time.wSecond as u32,
+    )
+}
+
+#[cfg(not(target_os = "windows"))]
+fn local_time() -> (u32, u32, u32, u32, u32, u32) {
+    // Unix fallback: UTC epoch days -> civil date (Howard Hinnant's algorithm).
+    let seconds = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0) as i64;
+    let days = seconds.div_euclid(86_400);
+    let secs_of_day = seconds.rem_euclid(86_400);
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    (
+        (if m <= 2 { y + 1 } else { y }) as u32,
+        m as u32,
+        d as u32,
+        (secs_of_day / 3600) as u32,
+        (secs_of_day % 3600 / 60) as u32,
+        (secs_of_day % 60) as u32,
+    )
+}
+
+/// Local UTC offset formatted as `+HH:MM`; unknown offsets read as `+00:00`.
+#[cfg(target_os = "windows")]
+fn utc_offset() -> String {
+    use windows_sys::Win32::System::Time::{GetTimeZoneInformation, TIME_ZONE_INFORMATION};
+    let mut zone: TIME_ZONE_INFORMATION = unsafe { std::mem::zeroed() };
+    let bias_minutes = unsafe {
+        GetTimeZoneInformation(&mut zone);
+        // Bias is UTC = local + bias, so the displayed offset is its negation.
+        -(zone.Bias as i64)
+    };
+    let sign = if bias_minutes < 0 { '-' } else { '+' };
+    let minutes = bias_minutes.abs();
+    format!("{sign}{:02}:{:02}", minutes / 60, minutes % 60)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn utc_offset() -> String {
+    "+00:00".to_string()
+}
+
+/// Appends one shell line to the current session log file
+/// (`%APPDATA%\VRCX\logs\app-<stamp>(.N).log`). The sidecar manages rotation;
+/// this picks the highest existing rotation part so shell lines land in the
+/// file the sidecar is currently writing. Best-effort: failures are ignored.
+pub(crate) fn app_log(level: &str, source: &str, message: &str) {
+    let Some(log_dir) = log_directory() else {
+        return;
+    };
+    let single = message.replace('\r', "").replace('\n', "\\n");
+    let (year, month, day, hour, minute, second) = local_time();
+    let stamp = session_stamp();
+    let mut target = log_dir.join(format!("app-{stamp}.log"));
+    let mut rotation = 0u32;
+    if let Ok(entries) = fs::read_dir(&log_dir) {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let Some(name) = name.to_str() else {
+                continue;
+            };
+            let Some(rest) = name.strip_prefix(&format!("app-{stamp}.")) else {
+                continue;
+            };
+            let Some(index) = rest.strip_suffix(".log") else {
+                continue;
+            };
+            if let Ok(index) = index.parse::<u32>() {
+                if index > rotation {
+                    rotation = index;
+                }
+            }
+        }
+    }
+    if rotation > 0 {
+        target = log_dir.join(format!("app-{stamp}.{rotation}.log"));
+    }
+    let line = format!(
+        "{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.000 {} [{level}] [{source}] {single}\n",
+        utc_offset()
+    );
+    if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(target) {
+        let _ = file.write_all(line.as_bytes());
+    }
+}
+
+fn log_directory() -> Option<std::path::PathBuf> {
+    if let Ok(appdata) = std::env::var("APPDATA") {
+        return Some(std::path::PathBuf::from(appdata).join("VRCX").join("logs"));
+    }
+    std::env::var("HOME").ok().map(|home| {
+        std::path::PathBuf::from(home)
+            .join(".local")
+            .join("share")
+            .join("VRCX")
+            .join("logs")
+    })
+}
+
 struct SidecarProcess {
     // Kept only so the child process handle stays owned by this struct;
     // stdin/stdout are split out for concurrent request multiplexing.
@@ -163,13 +298,16 @@ fn spawn_response_reader(stdout: BufReader<ChildStdout>, pending: PendingRespons
                                     let _ = sender.send(value);
                                 } else {
                                     eprintln!("[dotnet] response with unknown id {response_id} dropped");
+                                    app_log("warn", "shell:ipc", &format!("response with unknown id {response_id} dropped"));
                                 }
                             } else {
                                 eprintln!("[dotnet] response without id dropped");
+                                app_log("warn", "shell:ipc", "response without id dropped");
                             }
                         }
                         Err(_) => {
                             eprintln!("[dotnet] unparsable response line skipped");
+                            app_log("warn", "shell:ipc", "unparsable response line skipped");
                         }
                     }
                 }
@@ -293,12 +431,14 @@ fn start_dotnet_sidecar(app: tauri::AppHandle, state: State<'_, DotnetSidecar>) 
         return Ok(false);
     };
 
-    let mut command = Command::new(sidecar);
+    let mut command = Command::new(sidecar.clone());
     command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
-        .env("VRCX_APP_EXE", std::env::current_exe().unwrap_or_default());
+        .env("VRCX_APP_EXE", std::env::current_exe().unwrap_or_default())
+        // Share the shell's session stamp so both processes write one file.
+        .arg(format!("--log-session={}", session_stamp()));
     #[cfg(target_os = "windows")]
     {
         // The backend is a console app; hide its window so no extra cmd window
@@ -306,7 +446,14 @@ fn start_dotnet_sidecar(app: tauri::AppHandle, state: State<'_, DotnetSidecar>) 
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000);
     }
-    let mut child = command.spawn().map_err(|error| error.to_string())?;
+    let mut child = match command.spawn() {
+        Ok(child) => child,
+        Err(error) => {
+            app_log("error", "shell", &format!("sidecar spawn failed: {error}"));
+            return Err(error.to_string());
+        }
+    };
+    app_log("info", "shell", &format!("sidecar started: {}", sidecar.display()));
     let stdout = child
         .stdout
         .take()
@@ -445,6 +592,15 @@ fn mcp_server_status(state: State<'_, McpServerState>) -> bool {
 
 pub fn run() {
     let launch_args = parse_launch_args(&std::env::args().collect::<Vec<_>>());
+    app_log(
+        "info",
+        "shell",
+        &format!(
+            "VRCX-Pro {} shell started (session {})",
+            env!("CARGO_PKG_VERSION"),
+            session_stamp()
+        ),
+    );
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
