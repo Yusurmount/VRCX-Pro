@@ -973,6 +973,7 @@
             "refresh": "Refresh",
             "follow": "Follow new lines",
             "search_placeholder": "Search messages...",
+            "all": "All",
             "level": "Level",
             "source": "Source",
             "empty": "No log entries match the current filters.",

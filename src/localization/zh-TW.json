@@ -972,6 +972,7 @@
             "refresh": "重新整理",
             "follow": "跟隨新日誌",
             "search_placeholder": "搜尋訊息...",
+            "all": "全部",
             "level": "等級",
             "source": "來源",
             "empty": "沒有符合目前篩選條件的日誌。",
