@@ -19,6 +19,7 @@ import { useGalleryStore } from './gallery';
 import { useGameLogStore } from './gameLog';
 import { useGameStore } from './game';
 import { useGeneralSettingsStore } from './settings/general';
+import { useGlobalBannerStore } from './globalBanner';
 import { useQuickSearchStore } from './quickSearch';
 import { useGroupStore } from './group';
 import { useInstanceStore } from './instance';
@@ -185,6 +186,7 @@ export {
     useGalleryStore,
     useGameStore,
     useGameLogStore,
+    useGlobalBannerStore,
     useGroupStore,
     useInstanceStore,
     useInviteStore,

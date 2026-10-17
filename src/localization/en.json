@@ -507,6 +507,9 @@
                 "TrustLevel": "Trust level"
             }
         },
+        "global_banner": {
+            "ignore": "Ignore"
+        },
         "moderation": {
             "header": "Moderation",
             "filter_placeholder": "Filter",
@@ -1719,6 +1722,17 @@
                         },
                         "gallery": {
                             "hint": "A visual showcase of the component library used throughout VRCX-Pro."
+                        },
+                        "global_banner": {
+                            "items": {
+                                "preview": {
+                                    "label": "Global Notification Banner (Preview)",
+                                    "desc": "Queue preview banners at the top of the main layout (covers each color tone plus a friend-log entry) to exercise layout, colors, and the ignore/action buttons."
+                                }
+                            },
+                            "preview_sender": "Preview User",
+                            "preview_notification": "A new notification arrived",
+                            "preview_friend_log": "A new friend-log entry was added"
                         },
                         "toast": {
                             "title": "Test Toast",

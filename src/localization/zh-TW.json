@@ -507,6 +507,9 @@
                 "TrustLevel": "信用等級"
             }
         },
+        "global_banner": {
+            "ignore": "忽略"
+        },
         "moderation": {
             "header": "管理",
             "filter_placeholder": "篩選用戶處置",
@@ -1719,6 +1722,17 @@
                         },
                         "gallery": {
                             "hint": "VRCX-Pro 組件庫的視覺化展示。"
+                        },
+                        "global_banner": {
+                            "items": {
+                                "preview": {
+                                    "label": "頂部通知橫幅（預覽）",
+                                    "desc": "在主介面頂部顯示橫幅預覽佇列（涵蓋各顏色類型與好友日誌），用於檢查佈局、配色以及忽略/操作按鈕行為。"
+                                }
+                            },
+                            "preview_sender": "預覽用戶",
+                            "preview_notification": "收到一則新通知",
+                            "preview_friend_log": "新增一則好友日誌"
                         },
                         "toast": {
                             "title": "測試提示通知",

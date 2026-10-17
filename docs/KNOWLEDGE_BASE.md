@@ -27,6 +27,7 @@
   - [6.11 好友亲密度评分](#611-好友亲密度评分)
   - [6.12 数据库管理页面](#612-数据库管理页面)
   - [6.13 用户资料在线状态解析](#613-用户资料在线状态解析陌生人)
+  - [6.14 顶部通知横幅](#614-顶部通知横幅)
 - [7. 平台桥接层](#7-平台桥接层)
   - [7.1 IPC 机制](#71-ipc-机制)
   - [7.2 Platform Runtime](#72-platform-runtime)
@@ -263,7 +264,7 @@ Store 按职责分为四类；数量以 `src/stores/index.js` 的实际导出为
 | 分类 | 目录/文件 | 说明 |
 |------|-----------|------|
 | **设置类** | `stores/settings/` | advanced, appearance, general, notifications, discordPresence, wristOverlay |
-| **领域类** | `stores/` | auth, user, friend, avatar, world, group, instance, location, favorite, notification, moderation, invite, feed, sharedFeed, gameLog, game, photon, search, quickSearch, gallery, dashboard, charts, activity |
+| **领域类** | `stores/` | auth, user, friend, avatar, world, group, instance, location, favorite, notification, moderation, invite, feed, sharedFeed, gameLog, game, photon, search, quickSearch, gallery, dashboard, charts, activity, globalBanner |
 | **UI 类** | `stores/` | ui, modal, tools, externalLink, autoFollow |
 | **系统类** | `stores/` | vrcx, vrcxUpdater, updateLoop, vrcStatus, launch, vr, manualRelations, trackedNonFriends, avatarProvider |
 
@@ -494,6 +495,21 @@ VRChat `GET /users/{userId}` 对非好友可能把 `state` / `status` / `locatio
 JSON 标签页始终显示接口**原始** ref，不经派生。测试：`src/shared/utils/__tests__/user.test.js`（`resolveUserPresence` / `isPresenceOnline`）、`src/composables/__tests__/useUserPresence.test.js`、`src/components/dialogs/UserDialog/__tests__/UserSummaryHeader.test.js`（状态圆点离线灰 / 在线绿 / 好友灰）。
 
 **大头像数据源回退（2026-10 修复）**：`UserSummaryHeader.vue` 左侧 96×96 圆角矩形头像的数据源是 `publicProfileRef.iconUrl`（`profile/{userId}` 公开资料接口的「资料页图标」），很多用户从未设置过该字段——`userImage()` 对无图标的 `publicProfileRef` 会返回空串，`MediaImage` 对空 src 既不渲染占位图也不触发 `@error`，于是头像永久空白而其他圆形头像（走 `userDialog.ref` 的 `thumbnailUrl` → `currentAvatarThumbnailImageUrl` 回退链）正常。修复：`userIconSrc` 计算属性取 `userImage(publicProfileRef) || userImage(ref)`，`userIconSrc` 为空时渲染 `Image` 占位。回归测试见 `UserSummaryHeader.test.js`「大头像回退」。
+
+---
+
+### 6.14 顶部通知横幅
+
+**顶部全局通知横幅（Global Notification Bar）**：`MainLayout.vue` 垂直 flex 容器的第一个子元素（`SidebarProvider` 之上），有内容时主界面整体下沉，无内容时隐藏。实现：`src/stores/globalBanner.js`（`useGlobalBannerStore`）+ `src/components/GlobalNotificationBanner.vue`。设计规格见 `docs/规格/顶部通知横幅.md`。
+
+- **队列语义**：横幅按时间倒序逐条显示（最新在前）；操作或「忽略」关闭当前条后自动显示下一条，全部处理完才隐藏。`dismissedKeys` 防止已处理条目被 watcher 重新入队。
+- **通知入队**：以 `notificationStore.unseenNotifications`（未读 id 集合）为唯一事实来源——启动时已有的全部未读同样入队（用户确认过的语义）；watcher `immediate: true`，在别处标记已读（如进入通知页 `clearUnseenNotifications`）时队列自动剪除。`current` 计算属性会跳过已失效的队头（id 已读/行已删）。
+- **好友日志入队**：`friendLogTable` 启动全量加载且无未读概念，**历史不入队**——仅收录 `created_at >= 会话开始时间` 的新行（字符串先行比较再 `Date.parse`，避免每次事件全表解析）。行身份键为 `created_at|type|userId`（运行时 push 无数据库 id）。六种类型（Friend/Unfriend/FriendRequest/CancelFriendRequest/DisplayName/TrustLevel）全部触发。
+- **忽略按钮**：通知走 `queueMarkAsSeen`（红点随 `handleNotificationSee` 在未读清空时移除）；好友日志在队列中无剩余好友日志项时 `uiStore.removeNotify('friend-log')`。操作按钮（与通知表格列同步，**不含删除日志**）点击先关横幅再执行原 store 处理器——确认框取消也已关横幅，条目进 `dismissedKeys` 不再弹回。
+- **颜色（背景随类型/重要度）**：群组公告（`event.announcement`/`group.announcement`/`group.informative`）灰；邀请与加入类（`invite`/`requestInvite`/`group.invite`/`group.joinRequest`/`group.queueReady`）蓝；好友申请与响应绿；`moderation.*`/`instance.closed`/`economy.alert`/`group.transfer` 红；好友日志紫；其余琥珀色。映射在组件 `toneFor()`。
+- **登出**：`watchState.isLoggedIn` 变 false 时清空队列与 dismissedKeys。
+- **调试**：UI 调试工具「通知 > 顶部通知横幅（预览）」经 `seedPreview(texts)` 注入各颜色的通知/好友日志预览项；预览项的按钮点击只关横幅、不调真实 API（`handleAction` 对 `item.preview` 短路）。
+- 测试：`src/stores/__tests__/globalBanner.test.js`、`src/components/__tests__/GlobalNotificationBanner.test.js`。
 
 ---
 

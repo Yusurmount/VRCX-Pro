@@ -419,6 +419,7 @@
     import { requestDevFriendDialogShow } from '@/components/onboarding/devFriendDialogState';
     import { requestRestoreProgressPreview } from '@/views/Tools/restoreProgressPreviewState';
     import { useAppearanceSettingsStore } from '@/stores/settings/appearance';
+    import { useGlobalBannerStore } from '@/stores/globalBanner';
     import { useModalStore } from '@/stores/modal';
     import { useUserStore } from '@/stores/user';
     import { useVRCXUpdaterStore } from '@/stores/vrcxUpdater';
@@ -437,6 +438,7 @@
     const router = useRouter();
     const modalStore = useModalStore();
     const userStore = useUserStore();
+    const globalBannerStore = useGlobalBannerStore();
     const appearanceSettings = useAppearanceSettingsStore();
     const vrcxUpdater = useVRCXUpdaterStore();
 
@@ -804,6 +806,17 @@
             label: t(tk('toast.items.dismiss_all.label')),
             desc: t(tk('toast.items.dismiss_all.desc')),
             run: dismissAllToasts
+        },
+        {
+            id: 'global_banner',
+            label: t(tk('global_banner.items.preview.label')),
+            desc: t(tk('global_banner.items.preview.desc')),
+            run: () =>
+                globalBannerStore.seedPreview({
+                    title: t(tk('global_banner.preview_sender')),
+                    message: t(tk('global_banner.preview_notification')),
+                    friendLogMessage: t(tk('global_banner.preview_friend_log'))
+                })
         }
     ]);
 
