@@ -1,0 +1,22 @@
+/* Installer shell only: full-window host for the real app Dialog.
+   Colors/controls come from src/styles/globals.css — do not redefine tokens. */
+html,
+body,
+#app {
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    overflow: hidden;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-western);
+}
+
+body:lang(zh-CN),
+html[lang='zh-CN'] body {
+    font-family:
+        var(--font-western),
+        var(--font-primary-cjk);
+}
