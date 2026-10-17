@@ -9,13 +9,19 @@
 - 文案：Vue I18n（`src/i18n.js`，`en` / `zh-CN` / `zh-TW`）
 - 安装执行：可选 WebView2 宿主桥（`bridge.js`）；浏览器里用 mock 进度预览
 
-## 运行
+## 构建 / 运行
 
 ```powershell
-# 仓库根 node_modules 已链接到 ui/node_modules 时
+# 打包 UI 到 ui\dist
+build-scripts\installer\build.cmd
+
+# 本地预览（http://localhost:5180）
+build-scripts\installer\build.cmd -Preview
+
+# 或手动
 cd build-scripts\installer\ui
-npm run dev      # http://localhost:5180
+npm run dev
 npm run build
 ```
 
-不依赖 `makensis`。
+`build.cmd` 只构建向导静态资源；**尚未接入 NSIS 安装执行**。不依赖 `makensis`。
