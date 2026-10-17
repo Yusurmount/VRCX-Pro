@@ -1,6 +1,7 @@
 <template>
     <template v-if="watchState.isLoggedIn">
         <div class="flex flex-col flex-1 h-full min-h-0 min-w-0 overflow-hidden">
+            <GlobalNotificationBanner />
             <SidebarProvider
                 :open="sidebarOpen"
                 :width="navWidth"
@@ -134,6 +135,7 @@
     const LaunchDialog = defineAsyncComponent(() => import('../../components/dialogs/LaunchDialog.vue'));
     const LaunchOptionsDialog = defineAsyncComponent(() => import('../Settings/dialogs/LaunchOptionsDialog.vue'));
     import MainDialogContainer from '../../components/dialogs/MainDialogContainer.vue';
+    import GlobalNotificationBanner from '../../components/GlobalNotificationBanner.vue';
     import NavMenu from '../../components/nav-menu/NavMenu.vue';
     const PrimaryPasswordDialog = defineAsyncComponent(() => import('../Settings/dialogs/PrimaryPasswordDialog.vue'));
     const SendBoopDialog = defineAsyncComponent(() => import('../../components/dialogs/SendBoopDialog.vue'));

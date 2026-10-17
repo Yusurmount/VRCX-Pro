@@ -508,6 +508,9 @@
                 "TrustLevel": "等级变动"
             }
         },
+        "global_banner": {
+            "ignore": "忽略"
+        },
         "moderation": {
             "header": "管理",
             "filter_placeholder": "筛选管理操作",
@@ -1720,6 +1723,17 @@
                         },
                         "gallery": {
                             "hint": "VRCX-Pro 组件库的可视化展示。"
+                        },
+                        "global_banner": {
+                            "items": {
+                                "preview": {
+                                    "label": "顶部通知横幅（预览）",
+                                    "desc": "在主界面顶部显示横幅预览队列（覆盖各颜色类型与好友日志），用于检查布局、配色以及忽略/操作按钮行为。"
+                                }
+                            },
+                            "preview_sender": "预览用户",
+                            "preview_notification": "收到一条新通知",
+                            "preview_friend_log": "新增一条好友日志"
                         },
                         "toast": {
                             "title": "测试提示通知",
