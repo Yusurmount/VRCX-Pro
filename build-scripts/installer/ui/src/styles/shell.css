@@ -1,5 +1,13 @@
 /* Installer shell only: full-window host for the real app Dialog.
-   Colors/controls come from src/styles/globals.css — do not redefine tokens. */
+   Colors/controls come from src/styles/globals.css — do not redefine tokens.
+
+   Tailwind v4 only auto-scans near this package. Pull in the real component
+   library so utilities like `fixed` / `z-50` from DialogContent are generated. */
+@import 'tailwindcss';
+@source '../../../../../src/components';
+@source '../../../../../src/lib';
+@source '../';
+
 html,
 body,
 #app {

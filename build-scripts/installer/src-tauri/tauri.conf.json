@@ -19,7 +19,8 @@
                 "resizable": false,
                 "fullscreen": false,
                 "decorations": false,
-                "center": true
+                "center": true,
+                "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection"
             }
         ],
         "security": {
