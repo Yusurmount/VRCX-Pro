@@ -20,7 +20,7 @@
     import { Progress } from '@/components/ui/progress';
     import { Spinner } from '@/components/ui/spinner';
 
-    import { invoke, onEvent } from './bridge.js';
+    import { hasTauriHost, invoke, onEvent } from './bridge.js';
 
     const { t } = useI18n();
 
@@ -188,8 +188,8 @@
             return;
         }
 
-        // Browser preview: no host drives progress — simulate a short run.
-        if (!hasRealHost()) {
+        // Browser preview only: Tauri host drives real progress events.
+        if (!hasTauriHost()) {
             mockTimer = setInterval(() => {
                 state.progress = Math.min(100, state.progress + 4);
                 if (state.progress >= 100) {
@@ -199,10 +199,6 @@
                 }
             }, 90);
         }
-    }
-
-    function hasRealHost() {
-        return typeof window !== 'undefined' && !!window.chrome?.webView?.postMessage;
     }
 
     async function abortInstall() {

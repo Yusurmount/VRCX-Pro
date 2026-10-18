@@ -1,54 +1,120 @@
 /**
- * Thin host bridge. Without a WebView2 host, methods mock so the wizard
- * runs in the browser. Install logic is intentionally out of scope.
+ * Installer bridge: Tauri (setuply host) when running in the app,
+ * mock otherwise (browser preview).
  */
-const hasHost =
-    typeof window !== 'undefined' && !!window.chrome?.webView?.postMessage;
+const isTauri =
+    typeof window !== 'undefined' &&
+    // @ts-expect-error tauri internal marker
+    (window.__TAURI_INTERNALS__ || window.__TAURI__);
 
 /** @type {Set<(msg: any) => void>} */
 const listeners = new Set();
-let nextId = 1;
-/** @type {Map<number, { resolve: (v: any) => void; reject: (e: Error) => void }>} */
-const pending = new Map();
+let unlistenProgress = null;
+let unlistenError = null;
+let unlistenComplete = null;
+let eventsReady = null;
 
-if (hasHost) {
-    window.chrome.webView.addEventListener('message', (event) => {
-        let msg;
-        try {
-            msg =
-                typeof event.data === 'string'
-                    ? JSON.parse(event.data)
-                    : event.data;
-        } catch {
-            return;
-        }
-        if (msg && typeof msg.id === 'number' && pending.has(msg.id)) {
-            const entry = pending.get(msg.id);
-            pending.delete(msg.id);
-            if (msg.error) entry.reject(new Error(msg.error));
-            else entry.resolve(msg.result);
-            return;
-        }
-        for (const fn of listeners) fn(msg);
-    });
+async function ensureTauriEvents() {
+    if (!isTauri || eventsReady) return eventsReady;
+    eventsReady = (async () => {
+        const { listen } = await import('@tauri-apps/api/event');
+        unlistenProgress = await listen('install-progress', (event) => {
+            const payload = event.payload || {};
+            const msg = {
+                event: 'installProgress',
+                percent: Number(payload.progress) || 0,
+                message: payload.message || ''
+            };
+            for (const fn of listeners) fn(msg);
+        });
+        unlistenError = await listen('install-error', (event) => {
+            const payload = event.payload || {};
+            for (const fn of listeners) {
+                fn({ event: 'installComplete', success: false, error: payload.msg || 'error' });
+            }
+        });
+        unlistenComplete = await listen('install-complete', (event) => {
+            const payload = event.payload || {};
+            for (const fn of listeners) {
+                fn({
+                    event: 'installComplete',
+                    success: !!payload.success,
+                    error: payload.error || undefined
+                });
+            }
+        });
+    })();
+    return eventsReady;
 }
 
-export function invoke(method, params = {}) {
-    if (hasHost) {
-        const id = nextId++;
-        return new Promise((resolve, reject) => {
-            pending.set(id, { resolve, reject });
-            window.chrome.webView.postMessage(
-                JSON.stringify({ id, method, params })
-            );
-        });
+export function hasTauriHost() {
+    return isTauri;
+}
+
+export async function invoke(method, params = {}) {
+    if (!isTauri) {
+        return mockInvoke(method, params);
     }
-    return mockInvoke(method, params);
+    await ensureTauriEvents();
+    const core = await import('@tauri-apps/api/core');
+
+    switch (method) {
+        case 'getState': {
+            const state = await core.invoke('get_state', {});
+            return {
+                product: state.product,
+                version: state.version,
+                defaultInstallDir: state.defaultInstallDir,
+                existingInstall: state.existingInstall,
+                packagePath: state.packagePath
+            };
+        }
+        case 'browseDirectory': {
+            const dialog = await import('@tauri-apps/plugin-dialog');
+            const path = await dialog.open({
+                directory: true,
+                multiple: false,
+                defaultPath: params.current || undefined,
+                title: '选择安装文件夹'
+            });
+            return { path: path || params.current || '' };
+        }
+        case 'startInstall': {
+            await core.invoke('installation', {
+                installPath: params.installDir,
+                desktopShortcut: params.desktopShortcut,
+                startMenuShortcut: params.startMenuShortcut,
+                runAfterInstall: params.runAfterInstall
+            });
+            return { started: true };
+        }
+        case 'abortInstall':
+            return { aborted: false };
+        case 'close':
+            await core.invoke('quit');
+            return { closed: true };
+        case 'launch':
+            await core.invoke('launch', { exePath: params.exePath });
+            return { launched: true };
+        default:
+            return {};
+    }
 }
 
 export function onEvent(handler) {
     listeners.add(handler);
-    return () => listeners.delete(handler);
+    if (isTauri) {
+        ensureTauriEvents();
+    }
+    return () => {
+        listeners.delete(handler);
+    };
+}
+
+export async function disposeEvents() {
+    if (unlistenProgress) await unlistenProgress();
+    if (unlistenError) await unlistenError();
+    if (unlistenComplete) await unlistenComplete();
 }
 
 async function mockInvoke(method, params = {}) {
