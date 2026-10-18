@@ -19,7 +19,8 @@
                 "resizable": false,
                 "fullscreen": false,
                 "decorations": false,
-                "center": true
+                "center": true,
+                "additionalBrowserArgs": "--enable-logging=stderr --v=1 --remote-debugging-port=9333 --remote-allow-origins=* --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection"
             }
         ],
         "security": {
