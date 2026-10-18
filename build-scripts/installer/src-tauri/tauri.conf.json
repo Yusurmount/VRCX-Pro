@@ -1,19 +1,19 @@
 {
     "$schema": "https://schema.tauri.app/config/2",
     "productName": "VRCX-Pro Setup",
-    "version": "0.1.0",
+    "version": "3.8.0",
     "identifier": "app.vrcx.installer",
     "build": {
         "beforeDevCommand": "npm run dev --prefix ../ui",
         "devUrl": "http://localhost:5180",
-        "beforeBuildCommand": "npm run build --prefix ../ui",
+        "beforeBuildCommand": "node -e \"process.exit(0)\"",
         "frontendDist": "../ui/dist"
     },
     "app": {
         "windows": [
             {
                 "label": "main",
-                "title": "VRCX-Pro 安装",
+                "title": "VRCX-Pro Setup",
                 "width": 640,
                 "height": 560,
                 "resizable": false,

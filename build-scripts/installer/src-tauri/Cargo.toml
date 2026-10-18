@@ -23,5 +23,5 @@ futures-util = "0.3.31"
 reqwest = { version = "0.12.22", features = ["stream"] }
 zip = "4.2.0"
 winreg = "0.55.0"
-windows = { version = "0.62.2", features = ["Win32_System_Com", "Win32_UI_Shell", "Win32_Foundation"] }
+windows = { version = "0.62", features = ["Win32_System_Com", "Win32_UI_Shell", "Win32_Foundation"] }
 dirs = "6.0.0"

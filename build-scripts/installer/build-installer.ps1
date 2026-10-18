@@ -54,9 +54,10 @@ try {
     Write-Step "Version=$displayVersion"
 
     $confPath = Join-Path $TauriDir 'tauri.conf.json'
-    $conf = Get-Content $confPath -Raw | ConvertFrom-Json
-    $conf.version = $displayVersion
-    $conf | ConvertTo-Json -Depth 16 | Set-Content $confPath -Encoding utf8
+    $confRaw = [System.IO.File]::ReadAllText($confPath)
+    $confRaw = [regex]::Replace($confRaw, '"version"\s*:\s*"[^"]*"', "`"version`": `"$displayVersion`"", 1)
+    # JSON config must not include a UTF-8 BOM (tauri-build rejects it).
+    [System.IO.File]::WriteAllText($confPath, $confRaw, [System.Text.UTF8Encoding]::new($false))
 
     # UI
     if (-not $SkipUi) {
@@ -68,9 +69,9 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "UI build failed with exit code $LASTEXITCODE" }
         }
         finally { Pop-Location }
-        if (-not (Test-Path (Join-Path $UiDir 'dist\index.html'))) {
-            throw 'UI dist missing index.html'
-        }
+    }
+    if (-not (Test-Path (Join-Path $UiDir 'dist\index.html'))) {
+        throw 'UI dist missing index.html'
     }
 
     # Payload zip (offline install, NSIS File payload equivalent)
@@ -123,9 +124,17 @@ try {
     }
 
     Write-Step 'Building setuply installer (tauri build)...'
-    Push-Location $UiDir
+    $tauriCli = Join-Path $RepoRoot 'node_modules\.bin\tauri.cmd'
+    if (-not (Test-Path $tauriCli)) {
+        $tauriCli = Join-Path $UiDir 'node_modules\.bin\tauri.cmd'
+    }
+    if (-not (Test-Path $tauriCli)) {
+        throw 'tauri CLI not found (run npm install in repo root).'
+    }
+    # Tauri resolves the project from CWD; must run inside src-tauri/.
+    Push-Location $TauriDir
     try {
-        & npx tauri build --config ../src-tauri/tauri.conf.json
+        & $tauriCli build --ignore-version-mismatches
         if ($LASTEXITCODE -ne 0) { throw "tauri build failed with exit code $LASTEXITCODE" }
     }
     finally { Pop-Location }

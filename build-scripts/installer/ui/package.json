@@ -8,8 +8,8 @@
         "build": "vite build",
         "preview": "vite preview",
         "tauri": "tauri",
-        "dev:win": "tauri dev --config ../src-tauri/tauri.conf.json",
-        "build:win": "tauri build --config ../src-tauri/tauri.conf.json"
+        "dev:win": "tauri dev",
+        "build:win": "tauri build"
     },
     "dependencies": {
         "@tauri-apps/api": "^2",
