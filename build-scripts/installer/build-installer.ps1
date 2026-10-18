@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 param(
     [switch]$SkipUi,
     [switch]$Preview,
@@ -48,7 +48,7 @@ try {
         return
     }
 
-    # --- Version (channel-aware, same pipeline as the app) ---
+    # Version (channel-aware, same pipeline as the app)
     $displayVersion = (& node (Join-Path $RepoRoot 'build-scripts\sync-version.js')).Trim()
     if ($LASTEXITCODE -ne 0 -or -not $displayVersion) { throw 'sync-version.js failed.' }
     Write-Step "Version=$displayVersion"
@@ -58,16 +58,12 @@ try {
     $conf.version = $displayVersion
     $conf | ConvertTo-Json -Depth 16 | Set-Content $confPath -Encoding utf8
 
-    # --- UI ---
+    # UI
     if (-not $SkipUi) {
         Write-Step 'Building installer UI...'
         Push-Location $UiDir
         try {
             Ensure-UiModules
-            # Tauri packages live in root node_modules
-            if (-not (Test-Path (Join-Path $UiDir 'node_modules\@tauri-apps\api'))) {
-                # junction already points at root; fine if present there
-            }
             & npm run build
             if ($LASTEXITCODE -ne 0) { throw "UI build failed with exit code $LASTEXITCODE" }
         }
@@ -77,7 +73,7 @@ try {
         }
     }
 
-    # --- Payload zip (offline install, NSIS File payload equivalent) ---
+    # Payload zip (offline install, NSIS File payload equivalent)
     if (-not $PayloadDir) {
         $defaultPayload = Join-Path $RepoRoot 'src-tauri\target\release'
         if (Test-Path (Join-Path $defaultPayload 'vrcx-pro.exe')) {
@@ -103,19 +99,19 @@ try {
         }
     }
     else {
-        Write-Warning 'No app payload — creating placeholder zip (build shell only).'
+        Write-Warning 'No app payload - creating placeholder zip (build shell only).'
         Set-Content (Join-Path $payloadStage 'vrcx-pro.exe') 'placeholder' -Encoding Ascii
         New-Item -ItemType Directory -Force -Path (Join-Path $payloadStage 'dotnet-runtime') | Out-Null
     }
 
     $payloadZip = Join-Path $TauriDir 'payload.zip'
     if (Test-Path $payloadZip) { Remove-Item -Force $payloadZip }
-    Write-Step 'Creating payload.zip…'
+    Write-Step 'Creating payload.zip...'
     Compress-Archive -Path (Join-Path $payloadStage '*') -DestinationPath $payloadZip -Force
 
-    # --- Host app ---
+    # Host app
     if ($Check) {
-        Write-Step 'cargo check (installer host)…'
+        Write-Step 'cargo check (installer host)...'
         Push-Location $TauriDir
         try {
             & cargo check
@@ -126,7 +122,7 @@ try {
         return
     }
 
-    Write-Step 'Building setuply installer (tauri build)…'
+    Write-Step 'Building setuply installer (tauri build)...'
     Push-Location $UiDir
     try {
         & npx tauri build --config ../src-tauri/tauri.conf.json
