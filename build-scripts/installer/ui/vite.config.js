@@ -7,7 +7,8 @@ const repoRoot = resolve(__dirname, '../../..');
 
 export default defineConfig({
     root: __dirname,
-    base: '/',
+    // Relative base: Tauri serves assets from its custom protocol root.
+    base: './',
     plugins: [vue(), tailwindcss()],
     resolve: {
         alias: {
