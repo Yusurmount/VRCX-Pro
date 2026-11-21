@@ -193,10 +193,86 @@ internal sealed partial class LogWatcher
             return;
         }
 
+        if (line.Contains("nowplaying {", StringComparison.Ordinal))
+        {
+            const string marker = "nowplaying {";
+            var markerIndex = line.LastIndexOf(marker, StringComparison.Ordinal);
+            var jsonEnd = line.LastIndexOf('}');
+            if (markerIndex >= 0 && jsonEnd > markerIndex + marker.Length)
+            {
+                Enqueue(
+                    fileName,
+                    lineDate,
+                    "nowplaying",
+                    line[(markerIndex + marker.Length - 1)..(jsonEnd + 1)]
+                );
+            }
+            return;
+        }
+
+        if (line.Contains("[Video Playback] ERROR: ", StringComparison.Ordinal) ||
+            line.Contains("[AVProVideo] Error: ", StringComparison.Ordinal) ||
+            line.Contains("Attempted to play an untrusted URL", StringComparison.Ordinal))
+        {
+            var marker = line.Contains("[Video Playback] ERROR: ", StringComparison.Ordinal)
+                ? "[Video Playback] ERROR: "
+                : line.Contains("[AVProVideo] Error: ", StringComparison.Ordinal)
+                    ? "[AVProVideo] Error: "
+                    : "Attempted to play an untrusted URL";
+            var markerIndex = line.LastIndexOf(marker, StringComparison.Ordinal);
+            if (markerIndex < 0)
+                return;
+            var data = line[(markerIndex + marker.Length)..].Trim();
+            if (!context.VideoPlaybackErrors.Add(data))
+                return;
+            Enqueue(fileName, lineDate, "event", "VideoError: " + data);
+            return;
+        }
+
+        if (line.Contains("[Video Playback] Attempting to resolve URL '", StringComparison.Ordinal) ||
+            line.Contains("[Video Playback] Resolving URL '", StringComparison.Ordinal))
+        {
+            var marker = line.Contains("[Video Playback] Attempting to resolve URL '", StringComparison.Ordinal)
+                ? "[Video Playback] Attempting to resolve URL '"
+                : "[Video Playback] Resolving URL '";
+            var markerIndex = line.LastIndexOf(marker, StringComparison.Ordinal);
+            if (markerIndex < 0)
+                return;
+            var start = markerIndex + marker.Length;
+            var end = line.LastIndexOf('\'');
+            if (end > start)
+                Enqueue(fileName, lineDate, "video-play", line[start..end]);
+            return;
+        }
+
+        if (line.Contains("[USharpVideo] Started video load for URL: ", StringComparison.Ordinal))
+        {
+            const string marker = "[USharpVideo] Started video load for URL: ";
+            var markerIndex = line.LastIndexOf(marker, StringComparison.Ordinal);
+            if (markerIndex < 0)
+                return;
+            var rest = line[(markerIndex + marker.Length)..];
+            var splitIndex = rest.LastIndexOf(", requested by ", StringComparison.Ordinal);
+            if (splitIndex < 0)
+            {
+                Enqueue(fileName, lineDate, "video-play", rest.Trim());
+                return;
+            }
+            Enqueue(
+                fileName,
+                lineDate,
+                "video-play",
+                rest[..splitIndex].Trim(),
+                rest[(splitIndex + 15)..]
+            );
+            return;
+        }
+
         if (line.Contains("[Behaviour] Joining ", StringComparison.Ordinal) &&
             !line.Contains("] Joining or Creating Room: ", StringComparison.Ordinal) &&
             !line.Contains("] Joining friend: ", StringComparison.Ordinal))
         {
+            context.VideoPlaybackErrors.Clear();
             var marker = "] Joining ";
             var markerIndex = line.LastIndexOf(marker, StringComparison.Ordinal);
             if (markerIndex < 0)
@@ -321,5 +397,6 @@ internal sealed partial class LogWatcher
         public long Position;
         public string LocationDestination = string.Empty;
         public string RecentWorldName = string.Empty;
+        public readonly HashSet<string> VideoPlaybackErrors = new(StringComparer.Ordinal);
     }
 }

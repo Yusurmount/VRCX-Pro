@@ -156,7 +156,30 @@ public partial class Merger(SQLiteConnection dbConn, string oldDBName, string ne
     private void MergeFavorites()
     {
         MergeTable(
-            table => table.StartsWith("favorite_"),
+            table => table == "favorite_print",
+            [1, 2],
+            (old, existing) =>
+            {
+                if (existing == null)
+                {
+                    logger.Trace("Inserting new print favorite");
+                    old[0] = null;
+                    return old;
+                }
+
+                logger.Trace("Replacing print favorite");
+
+                var oldDateTime = DateTime.Parse((string)old[2]);
+                var newDateTime = DateTime.Parse((string)existing[2]);
+                var updatedDateTime = oldDateTime < newDateTime ? oldDateTime : newDateTime;
+                existing[2] = updatedDateTime;
+
+                return existing;
+            }
+        );
+
+        MergeTable(
+            table => table.StartsWith("favorite_") && table != "favorite_print",
             [2, 3],
             (old, existing) =>
             {

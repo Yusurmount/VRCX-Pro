@@ -344,7 +344,7 @@ export function shouldIgnoreError(code, endpoint) {
     ) {
         return true;
     }
-    if (endpoint?.startsWith('analysis/')) {
+    if (endpoint?.startsWith('analysis/') || endpoint?.startsWith('auth/device/')) {
         return true;
     }
     if (endpoint?.endsWith('/mutuals') && (code === 403 || code === -1)) {

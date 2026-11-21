@@ -123,6 +123,23 @@
                     </Badge>
                 </TooltipWrapper>
                 <TooltipWrapper
+                    v-if="userDialog.id === currentUser.id && currentUser.accountStanding"
+                    side="top"
+                    :content="t('dialog.user.tags.account_standing')">
+                    <Badge
+                        variant="outline"
+                        class="h-5 px-1.5 text-[11px] leading-none capitalize"
+                        :class="
+                            currentUser.accountStanding === 'good'
+                                ? 'text-green-500 border-green-500!'
+                                : 'text-red-500 border-red-500!'
+                        ">
+                        <ShieldCheck v-if="currentUser.accountStanding === 'good'" class="h-2.5 w-2.5" />
+                        <ShieldAlert v-else class="h-2.5 w-2.5" />
+                        {{ currentUser.accountStanding }}
+                    </Badge>
+                </TooltipWrapper>
+                <TooltipWrapper
                     v-if="userDialog.ref.ageVerified && userDialog.ref.ageVerificationStatus"
                     side="top"
                     :content="t('dialog.user.tags.age_verified')">
@@ -337,6 +354,16 @@
                             : t('dialog.user.info.avatar_cloning_deny')
                     }}</span>
                 </div>
+                <div
+                    class="flex justify-between items-center text-xs cursor-pointer hover:text-foreground"
+                    @click="toggleReducedProfileAnimations">
+                    <span class="text-muted-foreground">{{ t('dialog.user.info.reduced_profile_animations') }}</span>
+                    <span class="text-muted-foreground">{{
+                        currentUserClientConfig.accessReduceDecorAnim
+                            ? t('dialog.user.info.avatar_cloning_allow')
+                            : t('dialog.user.info.avatar_cloning_deny')
+                    }}</span>
+                </div>
             </div>
         </div>
     </Panel>
@@ -438,6 +465,8 @@
         Info,
         Monitor,
         Shield,
+        ShieldAlert,
+        ShieldCheck,
         Smartphone,
         UserPlus,
         Users
@@ -496,9 +525,15 @@
 
     const { t } = useI18n();
 
-    const { userDialog, currentUser } = storeToRefs(useUserStore());
-    const { toggleSharedConnectionsOptOut, toggleDiscordFriendsOptOut, toggleAvatarCopying, toggleAllowBooping } =
-        useUserStore();
+    const { userDialog, currentUser, currentUserClientConfig } =
+        storeToRefs(useUserStore());
+    const {
+        toggleSharedConnectionsOptOut,
+        toggleDiscordFriendsOptOut,
+        toggleAvatarCopying,
+        toggleAllowBooping,
+        toggleReducedProfileAnimations
+    } = useUserStore();
 
     const { showFullscreenImageDialog } = useGalleryStore();
     const { userImage, userStatusClass } = useUserDisplay();

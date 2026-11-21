@@ -16,6 +16,7 @@ import {
     getCurrentUser,
     updateAutoStateChange
 } from '../coordinators/userCoordinator';
+import { useNotificationStore } from './notification';
 import { useUserStore } from './user';
 import { useVRCXUpdaterStore } from './vrcxUpdater';
 import { useVrStore } from './vr';
@@ -28,6 +29,7 @@ export const useUpdateLoopStore = defineStore('UpdateLoop', () => {
     const authStore = useAuthStore();
     const userStore = useUserStore();
     const friendStore = useFriendStore();
+    const notificationStore = useNotificationStore();
     const vrcxStore = useVrcxStore();
     const discordPresenceSettingsStore = useDiscordPresenceSettingsStore();
     const vrcxUpdaterStore = useVRCXUpdaterStore();
@@ -43,7 +45,8 @@ export const useUpdateLoopStore = defineStore('UpdateLoop', () => {
         nextAutoStateChange: 0,
         nextGetLogCheck: 0,
         nextGameRunningCheck: 0,
-        nextDatabaseOptimize: 3600
+        nextDatabaseOptimize: 3600,
+        nextBundleCheck: 10800
     });
 
     watch(
@@ -116,6 +119,7 @@ export const useUpdateLoopStore = defineStore('UpdateLoop', () => {
                             new Date(Date.now() - 3600 * 1000) // 1hour
                     ) {
                         runRefreshPlayerModerationsFlow();
+                        userStore.getAllProductPurchases();
                     }
                 }
                 if (--state.nextGroupInstanceRefresh <= 0) {
@@ -175,6 +179,11 @@ export const useUpdateLoopStore = defineStore('UpdateLoop', () => {
                 if (--state.nextDatabaseOptimize <= 0) {
                     state.nextDatabaseOptimize = 86400; // 1 day
                     database.optimize().catch(console.error);
+                }
+                if (--state.nextBundleCheck <= 0) {
+                    state.nextBundleCheck = 10800; // 3hours
+                    notificationStore.checkInventoryBundles();
+                    notificationStore.checkFreeStoreItems();
                 }
             }
         } catch (err) {

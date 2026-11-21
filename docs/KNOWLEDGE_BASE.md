@@ -1010,6 +1010,123 @@ VRChat API 触发 429 后自动降速。可在 **设置 → 高级 → VRChat AP
 
 **实机验证清单**：自己的资料页显示 VRC 余额；游戏内充值/消费后余额实时刷新；Economy Creator 用户头像旁蓝勾。
 
+### 13.7 上游同步基线（2026-11 B7 批：登录与账号）
+
+同步基线：`6079891d` → 上游 `e819c4e4`（2026-11-16）。本批为 B7–B12 六批中的第一批。
+
+**已移植**（Worktree `upstream-b7`，分支 `task/upstream-b7`）：`3509fcf53` QR 登录、`135bb67f2` 密码重置、`da5f52010` QR 会话持久化、`5aa4ee6da` 邮箱验证提示、`d7d71fba8` + `663eb6f3c` 账号状态徽章、`47c3cf45c` 减少资料动画。
+
+- API：`auth/device/code`、`auth/device/status`、`auth/password`（PUT）；`users/{id}/clientConfig` GET/PUT、`auth/user/accountStanding`；`request.js` 忽略 `auth/device/` 错误。
+- 登录：新增 `QrLogin.vue`（依赖 `qrcode@1.5.4`）与 `ResetPasswordDialog.vue`；`loginForm.saveCredentials` 默认改为 `true`；`relogin()` 支持无密码 cookie 会话，主密码加密/迁移循环跳过无密码条目，401 视为会话过期并删除该账号；新增 `queueSaveCredentials()`；三处登录失败补 “Check your email” 提示。
+- 账号：`userStore.accountStanding` + `currentUserClientConfig`；登录后拉取 clientConfig；`IconFrame`/`ProfileEffect`/`NameplateEffect` 以 `isBrowserFocused && !accessReduceDecorAnim` 决定动图/静态帧；UserSummaryHeader 增加账号状态徽章与 “减少资料动画” 开关。
+
+**适配说明**：
+- 上游 `src/api/*.ts` 逻辑手工改写为本地 `.js` + JSDoc，未引入 `vrchat` 类型包。
+- 本地 Login 布局与上游不同，`QrLogin` 以插槽包裹原有表单；QR 激活时用 `v-show` 隐藏账号/密码/登录按钮，`ResetPasswordDialog` 用 `v-if` 避免 fragment 根节点继承 `v-show`。
+- 自动登录在无密码时不再走 Basic Auth，而是复用 cookie 调 `getCurrentUser()`，并用 `attemptingAutoLogin` 防止 401 触发二次自动登录。
+
+**验证**：
+- `npx vite build src` 通过。
+- 变更文件 `oxlint`：0 error（3 个为既有 warning）。
+- 新增文件 `oxfmt --check` 通过。
+- 说明：仓库基线测试本身为红（244 个测试文件中 38 个失败、149 个用例失败，`authLoginFailureToast.test.js` 在基线上即 7/7 超时），本批新增用例受同一环境问题影响，未能单独转绿。
+
+**实机验证清单**：扫码登录；重启后 cookie 自动登录；会话过期只删该账号；重置密码发信；自己的资料显示账号状态；减少资料动画开关持久化且失焦/聚焦仍正常。
+
+### 13.8 上游同步基线（2026-11 B8 批：群组）
+
+**已移植**：`7e9f66138` + `247f62783` 举报中心（API/用户举报/列表工具）、`84d08ee41` 移除旧删除按钮、`a29cc7dc8` + `f07120e94` 群组相册管理、`fe666f29d` 角色购买规则、`6723b9b0d` 自助角色、`49d9a5465` 群组邀请/屏蔽群组工具、`132d22ff6` 群组公开/私有修复、`b186f17bc` 日历倒序。
+
+- 新增 `src/api/moderationReport.js`；`group.js` 增加相册 CRUD、`declineGroupInvite`、`getMyGroupsByStatus`（保留 `getBlockedGroups` 别名）、`getGroupCalendar(groupId, query)`。
+- 新增 `ModerationReportDialog.vue`、`ModerationReportsDialog.vue`、`BlockedGroupsDialog.vue`、`GroupInvitesDialog.vue`、`GroupGalleryForm.vue`。
+- `useGroupGalleries` / `GroupDialogPhotosTab` / `GroupRolesDialog` 直接取上游最终实现（B3 版本与上游基线一致，无本地定制冲突）；相册 tab 外层改用本地 `Panel`。
+- 工具注册：`moderation-reports`、`blocked-groups`、`group-invites` 三个 dialog 型工具，均已接入 `toolsStore` 与 `GlobalToolsDialogs`。
+- 用户菜单：新增 “举报用户”，移除旧 “Report For Hacking” UI/命令；`misc.reportUser` API 暂留兼容。
+- 群组编辑：privacy 值改为 `default` / `private`；日历过去/未来列表倒序。
+
+**延后**：`57421e40d` 群组成员搜索补页——本地 `useGroupMembers.js` / `useGroupModerationData.js` 已偏离上游基线，整文件替换会覆盖本地定制，需单独评估后手工移植。
+
+**验证**：`npx vite build src` 通过；变更文件 `oxlint` 0 error（仅既有 warning）；三语 key 对齐（`check-i18n-keys` 仅剩基线已有的缺失项）。
+
+**实机验证清单**：提交/查看举报；建/改/删相册并上传图片；需要购买的角色；自助添加/移除角色；接受/拒绝/屏蔽群组邀请；解封群组；日历倒序。
+
+---
+
+### 13.9 上游同步基线（2026-11 B9 批：商城与商店）
+
+**已移植**：`11dfd4997` + `ff9894288` + `d58401aea` + `b0e505bd5` Avatar 市场搜索/购买、`ae4f361bf` + `38d089a29` + `3df81b1af` VRChat Store 货架、`ee99861e3` + `9bf1e47ce` 购买历史、`17b53b26e` + `19fb47232` 免费道具/礼包通知、`85bcc306d` 群组/世界 Store 页签、`fe24fb4c9` + `76d8af221` 授权 Avatar、`14aa70506` 购买记录刷新。
+
+- 新增 `src/api/marketplace.js`（`searchAvatars`、`getStoreShelves`、`getProductPurchases`、`getProductListing`、`purchaseListing`、`getEconomySubscriptions`、`getEconomyTransactions`、`getVRChatCredits`），`api/index.js` 注册 `marketplaceRequest`。
+- 新增 `src/shared/constants/marketplace.js` 的 `VRCHAT_STORE_IDS`，从 constants index 导出。
+- `userStore`：`cachedPurchases` / `activePurchases` / `ownedListingIds` / `ownedProductIds` / `setCachedPurchases()` / `getAllProductPurchases()`；`userDialog.licensedAvatars` + `sortUserDialogLicensedAvatars()`；登录 watcher 拉取购买记录；`clearCachedUsers` 同步清空。
+- `userCoordinator.refreshUserDialogAvatars` 并行拉取普通 Avatar 与 `avatars/licensed`。
+- 新增 `useStoreShelves` + `VRChatStore.vue`（市场分类 → `vrchat-store` 路由）；`PurchaseHistoryDialog.vue`（purchases / transactions 双 tab）；`FreeStoreItemDialog.vue`、`InventoryBundleDialog.vue` 挂载到 `MainLayout`。
+- `Search.vue` 新增 Marketplace 页签（`useSearchMarketplace`，分页复用 `searchMarketplaceHasNext`）。
+- `AvatarDialog` 已发布 listing 增加购买按钮（`listingId ?? id` 兼容本地旧字段）与「复制名称」；`UserDialogAvatarsTab` 增加 Purchased 过滤。
+- `GroupDialog` / `WorldDialog` 在 `ref.storeId` 存在时显示 Store 页签，走 `misc.getStore('economy/store')`；切走/关闭后无 storeId 自动回退 Info/Instances。
+- `notificationStore` 增加 `checkInventoryBundles` / `checkFreeStoreItems` / `addFailedFreeListingIds` / 免费 listing 与礼包去重集合；`updateLoop` 每 3h 检查、好友刷新块同步刷新购买记录；websocket `inventory` 事件 5s 去抖刷新已购。
+- `notificationsSettingsStore` 新增 `inventoryBundleNotifications` / `freeStoreItemNotifications` 及开关；设置页新增「库存与商店」分组。
+
+**适配注意**：
+- 本地 `misc.js` 已有 `getVRChatCredits`，保持不变；`economy/store` 统一走 `miscRequest.getStore`。
+- 购买动作统一二次确认，余额未知/不足/已拥有时禁用；购买后刷新余额与购买记录。
+- 本地 `AvatarDialog` 的 listing 主键历史上是 `listing.id`，新代码统一 `listing.listingId ?? listing.id`，避免旧缓存失效。
+- `ownedListingIds/ownedProductIds` 是 computed Set，组件中需 `.value.has(...)`；模板自动解包。
+
+**验证**：`npx vite build src` 通过；变更文件 `oxlint` 0 error（仅既有 warning）；三语 key 对齐（无新增缺失）。完整 `npm test` 基线仍为环境性失败（`window.platform` 缺失），本批未新增可运行测试。
+
+**实机验证清单**：商店货架/横幅/图标；余额显示与刷新；0 价/小额购买二次确认与购买后状态；购买历史与交易流水；市场页签搜索/分页/价格区间；群组/世界 Store 页签；授权 Avatar 过滤；免费道具只提示一次；礼包弹窗与「不再显示」；库存事件后已购刷新。
+
+---
+
+### 13.10 上游同步基线（2026-11 B10 批：实例）
+
+**已移植**：`08cbbb53e` 实例语言/分类、`27e9acf9b` 实例缓存、`a805e9c83` 重命名、`19ec9c6a2` 日历关联、`db3fd13a2` Hype Train、`cfbbe85ef` 已关闭实例隐藏、`18f1b5598` slimInstances。
+
+- `src/api/instance.js` 新增 `updateInstance`、`getInstanceOptions`；`shared/constants/instance.js` 新增 `instanceCategoryIcons`、`regionLocaleKeyMap`。
+- `instanceStore` 新增 `instanceCategories` / `instanceVibes` / `loadInstanceCategoriesAndVibes()`（登录后由 `authCoordinator.runLoginSuccessFlow` 触发）；`applyInstance` 后 `triggerRef(lastInstanceApplied)`。
+- 新增 `InstanceCategory.vue`（分类图标 + vibes tooltip），接入 `Location.vue`。
+- `InstanceActionBar`：语言块、重命名（owner / `group-instance-manage`）、日历关联（`group-instance-manage` + `group-instance-calendar-link`）、日历/Hype Train 指示、按权限显示按钮。
+- 新增 `InstanceCalendarLinkDialog.vue` 与 `GroupCalendarEventDetails.vue`（从本地 `GroupCalendarEventCard` 抽出详情视图）。
+- `WorldDialogInstancesTab` 支持隐藏已关闭实例；`appearance.isClosedInstancesVisible` + 设置页开关（`VRCX_isClosedInstancesVisible`）。
+- `applyWorldDialogInstancesDebounced` 优先读取 `slimInstances`（`instanceId`/`n_users`/world `capacity`），旧 `instances` 结构仍作兜底。
+
+**延后**：`NewInstanceDialog` 新字段（描述/语言/分类/vibes/配置持久化）与实例数量轮询间隔——本地对话框结构已偏离上游约 120 行，需单独逐块移植；`refreshStaleDialogInstance` 单飞缓存刷新未接入（当前仍依赖 `applyInstance`/查询缓存）。
+
+**验证**：`npx vite build src` 通过；变更文件 `oxlint` 仅剩 `appearance.js` 既有 `if (true)` 基线 error；三语 key 对齐。
+
+**实机验证清单**：tooltip 显示实例语言/分类/旗帜；owner 与群管理重命名；关联/解绑日历事件；Hype Train 指示；隐藏已关闭实例；世界对话框实例人数走 slim 数据。
+
+---
+
+### 13.11 上游同步基线（2026-11 B11 批：通知 / GameLog / Sidecar）
+
+**已移植**：
+- `refreshNotifications` 增加单飞 Promise 与 429 后 2 分钟阻断（`fetchAllNotifications` 保留原分页逻辑）。
+- 队列就绪闹钟：`notificationsSettingsStore.queueReadyAlarm`、`instanceStore.instanceQueueReady` 播放双音 chime 并 `AppApi.FlashWindow()`、设置页开关。
+- 礼包/免费道具通知（B9 已完成）纳入本批验证。
+- `Dotnet/TauriBackend/LogWatcher.cs`：新增 `nowplaying {…}`、`VideoError:`（`[Video Playback] ERROR:` / `[AVProVideo] Error:` / untrusted URL）、`video-play`（resolve/added URL / USharpVideo）；`LogContext.VideoPlaybackErrors` 在切房时清理；保持整段读取 + 只推进到最后一个换行的不变量。
+- `src/services/gameLog.js` 支持 `nowplaying` 事件数据。
+- `Dotnet/DBMerger/Merger.cs`：`favorite_print` 使用 `[1,2]` 时间列，其余收藏 `[2,3]`。
+- `modal Store` 支持 `confirm({ checkboxLabel })`，返回 `checked`；`AlertDialogModal` 渲染复选框（增量字段，旧调用不受影响）。
+
+**延后**：完整 Now Playing producer 消费（`nowPlayingSpec` 的 mediaChange/play/pause/seek、双源抑制、ticker 生命周期）与 VRCVideoCacher 提示——本地 `gameLog` ticker 为递归 `setTimeout` 结构，需与 `setNowPlaying`/`clearNowPlaying` 一并重构，避免半实现；`gameLogCoordinator` 串行队列与 `rowId` 异步改动同样延后。
+
+**验证**：`npx vite build src` 通过；`LogWatcher.cs` / `Merger.cs` 已按本地结构手工合并；完整 sidecar 构建与真实日志验证待实机。
+
+**实机验证清单**：队列闹钟只响一次并闪窗；礼包弹窗只报新项；429 后通知停止轮询 2 分钟；打印收藏合并后时间正确；日志出现 `nowplaying`/`VideoError`/`video-play` 行。
+
+---
+
+### 13.12 上游同步基线（2026-11 B12 批：杂项）
+
+**已移植**：
+- `shared/utils/common.js` 的 `convertFileUrlToImageUrl` 增加 `typeof url !== 'string'` 保护。
+- 本地 Avatar 收藏组去掉 VRC+ 限制（`FavoritesAvatar` 的新建组入口与 `canCreate`）。
+- `modal` checkbox 增量（见 B11）。
+
+**延后**：Info Push 工具、世界评分、导出「仅公开 Avatar」、最后在线批量更新、相册 query tab、好友列表 profile 兜底、滑杆去抖、cosmetics 开关修复、`$debug`/dbVars 热重载等——这些改动分散且与本地 UI 定制交叉，按计划留待单独小批处理。
+
 ---
 
 ## 15. 应用日志系统（2026-10）

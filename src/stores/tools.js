@@ -3,12 +3,16 @@ import { reactive, ref, toRefs } from 'vue';
 
 const initialDialogState = () => ({
     groupCalendar: false,
+    blockedGroups: false,
+    groupInvites: false,
     noteExport: false,
     exportDiscordNames: false,
     editInviteMessages: false,
     autoChangeStatus: false,
     infoCompletion: false,
-    dataExport: false
+    dataExport: false,
+    moderationReports: false,
+    purchaseHistory: false
 });
 
 export const useToolsStore = defineStore('Tools', () => {

@@ -23,7 +23,7 @@ import {
     handleFriendAdd,
     handleFriendDelete
 } from '../coordinators/friendRelationshipCoordinator';
-import { parseLocation } from '../shared/utils';
+import { debounce, parseLocation } from '../shared/utils';
 import { AppDebug } from './appConfig';
 import { queryRequest } from '../api';
 import { request } from './request';
@@ -121,6 +121,10 @@ function connectWebSocket(token) {
     const notificationStore = useNotificationStore();
     const friendStore = useFriendStore();
     const notificationRulesStore = useNotificationRulesStore();
+    refreshOwnedItems = debounce(
+        () => userStore.getAllProductPurchases(),
+        5000
+    );
     if (webSocket !== null) {
         return;
     }
@@ -630,6 +634,7 @@ function handlePipeline(args) {
                 ) {
                     galleryStore.getInventory();
                 }
+                refreshOwnedItems();
                 // on consuming a bundle
                 // {contentType: 'inventory', itemId: 'inv_', itemType: 'prop', actionType: 'add'}
             } else if (!contentType) {

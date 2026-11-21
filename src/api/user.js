@@ -231,6 +231,51 @@ const userReq = {
     },
 
     /**
+     * @returns {Promise<{ json: { accessReduceDecorAnim?: boolean, configString?: string } }>}
+     */
+    getClientConfig() {
+        return request(`users/${getCurrentUserId()}/clientConfig`, {
+            method: 'GET'
+        }).then((json) => {
+            const args = {
+                json
+            };
+            return args;
+        });
+    },
+
+    /**
+     * @param {{ accessReduceDecorAnim: boolean }} params
+     * @returns {Promise<{ json: { accessReduceDecorAnim?: boolean, configString?: string }, params: { accessReduceDecorAnim: boolean } }>}
+     */
+    saveClientConfig(params) {
+        return request(`users/${getCurrentUserId()}/clientConfig`, {
+            method: 'PUT',
+            params
+        }).then((json) => {
+            const args = {
+                json,
+                params
+            };
+            return args;
+        });
+    },
+
+    /**
+     * @returns {Promise<{ json: any }>}
+     */
+    getAccountStanding() {
+        return request('auth/user/accountStanding', {
+            method: 'GET'
+        }).then((json) => {
+            const args = {
+                json
+            };
+            return args;
+        });
+    },
+
+    /**
      * @returns {Promise<{json: import('../types/api/profile').selfProfile, params: {}}>}
      */
     getSelfProfile() {

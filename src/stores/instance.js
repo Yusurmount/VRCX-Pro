@@ -1,4 +1,4 @@
-import { reactive, ref, watch } from 'vue';
+import { reactive, ref, triggerRef, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
@@ -34,6 +34,7 @@ import { useFriendStore } from './friend';
 import { useGroupStore } from './group';
 import { useLocationStore } from './location';
 import { useNotificationStore } from './notification';
+import { useNotificationsSettingsStore } from './settings/notifications';
 import { usePhotonStore } from './photon';
 import { useSharedFeedStore } from './sharedFeed';
 import { useUiStore } from './ui';
@@ -43,6 +44,26 @@ import { watchState } from '../services/watchState';
 
 import configRepository from '../services/config';
 
+/** Plays a short two-tone chime when a queued instance is ready. */
+function playQueueReadyChime() {
+    const ctx = new AudioContext();
+    const gain = ctx.createGain();
+    gain.connect(ctx.destination);
+    [880, 1320].forEach((frequency, i) => {
+        const start = ctx.currentTime + i * 0.15;
+        const osc = ctx.createOscillator();
+        osc.frequency.value = frequency;
+        osc.connect(gain);
+        gain.gain.setValueAtTime(0.3, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.15);
+        osc.start(start);
+        osc.stop(start + 0.15);
+        if (i === 1) {
+            osc.onended = () => ctx.close();
+        }
+    });
+}
+
 export const useInstanceStore = defineStore('Instance', () => {
     const locationStore = useLocationStore();
     const worldStore = useWorldStore();
@@ -50,6 +71,7 @@ export const useInstanceStore = defineStore('Instance', () => {
     const appearanceSettingsStore = useAppearanceSettingsStore();
     const groupStore = useGroupStore();
     const notificationStore = useNotificationStore();
+    const notificationsSettingsStore = useNotificationsSettingsStore();
     const uiStore = useUiStore();
     const userStore = useUserStore();
     const sharedFeedStore = useSharedFeedStore();
@@ -87,6 +109,29 @@ export const useInstanceStore = defineStore('Instance', () => {
     }
 
     const lastInstanceApplied = ref('');
+
+    const instanceCategories = ref([]);
+    const instanceVibes = ref([]);
+
+    async function loadInstanceCategoriesAndVibes() {
+        if (
+            instanceCategories.value.length > 0 &&
+            instanceVibes.value.length > 0
+        ) {
+            return;
+        }
+        try {
+            const args = await instanceRequest.getInstanceOptions();
+            instanceCategories.value = (args.json?.categories ?? [])
+                .filter((category) => !category.deleted)
+                .sort((a, b) => a.order - b.order);
+            instanceVibes.value = (args.json?.vibes ?? []).filter(
+                (vibe) => !vibe.deleted
+            );
+        } catch (err) {
+            console.error(err);
+        }
+    }
 
     const currentInstanceWorld = ref({
         ref: {},
@@ -579,6 +624,7 @@ export const useInstanceStore = defineStore('Instance', () => {
             }
         }
         lastInstanceApplied.value = ref.id;
+        triggerRef(lastInstanceApplied);
         return ref;
     }
 
@@ -730,7 +776,23 @@ export const useInstanceStore = defineStore('Instance', () => {
             return;
         }
         const instances = {};
-        if (D.ref.instances) {
+        if (D.ref.slimInstances) {
+            for (instance of D.ref.slimInstances) {
+                const { instanceId, n_users } = instance;
+                instances[instanceId] = {
+                    id: instanceId,
+                    tag: `${D.id}:${instanceId}`,
+                    $location: {},
+                    friendCount: 0,
+                    users: [],
+                    shortName: '',
+                    ref: {
+                        userCount: n_users,
+                        capacity: D.ref.capacity
+                    }
+                };
+            }
+        } else if (D.ref.instances) {
             for (instance of D.ref.instances) {
                 // instance = [ instanceId, occupants ]
                 const instanceId = instance[0];
@@ -1203,6 +1265,10 @@ export const useInstanceStore = defineStore('Instance', () => {
         notificationStore.queueNotificationNoty(noty);
         sharedFeedStore.addEntry(noty);
         notificationStore.notificationTable.data.push(noty);
+        if (notificationsSettingsStore.queueReadyAlarm) {
+            playQueueReadyChime();
+            AppApi.FlashWindow();
+        }
     }
 
     /**
@@ -1469,6 +1535,9 @@ export const useInstanceStore = defineStore('Instance', () => {
 
         cachedInstances,
         lastInstanceApplied,
+        instanceCategories,
+        instanceVibes,
+        loadInstanceCategoriesAndVibes,
         currentInstanceWorld,
         currentInstanceLocation,
         queuedInstances,

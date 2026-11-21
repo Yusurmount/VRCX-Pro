@@ -31,7 +31,7 @@ export function useGroupCalendarEvents(groupDialog) {
                 }
             }
             return eventEnd < now;
-        });
+        }).reverse();
     });
 
     const upcomingCalenderEvents = computed(() => {
@@ -54,7 +54,7 @@ export function useGroupCalendarEvents(groupDialog) {
                 }
             }
             return eventEnd >= now;
-        });
+        }).reverse();
     });
 
     /**

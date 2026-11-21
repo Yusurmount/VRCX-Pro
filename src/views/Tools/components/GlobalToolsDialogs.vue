@@ -1,5 +1,11 @@
 <template>
     <GroupCalendarDialog :visible="groupCalendar" @close="closeDialog('groupCalendar')" />
+    <BlockedGroupsDialog
+        :isBlockedGroupsDialogVisible="blockedGroups"
+        @close="closeDialog('blockedGroups')" />
+    <GroupInvitesDialog
+        :isGroupInvitesDialogVisible="groupInvites"
+        @close="closeDialog('groupInvites')" />
     <NoteExportDialog :isNoteExportDialogVisible="noteExport" @close="closeDialog('noteExport')" />
     <ExportDiscordNamesDialog v-model:discordNamesDialogVisible="exportDiscordNames" :friends="friends" />
     <DataExportDialog
@@ -16,6 +22,12 @@
         :isAutoChangeStatusDialogVisible="autoChangeStatus"
         @close="closeDialog('autoChangeStatus')" />
     <ProfileCompletionDialog :visible="infoCompletion" @close="closeDialog('infoCompletion')" />
+    <ModerationReportsDialog
+        :isModerationReportsDialogVisible="moderationReports"
+        @close="closeDialog('moderationReports')" />
+    <PurchaseHistoryDialog
+        :isPurchaseHistoryDialogVisible="purchaseHistory"
+        @close="closeDialog('purchaseHistory')" />
 </template>
 
 <script setup>
@@ -29,13 +41,17 @@
     import DataExportDialog from '../../../components/dialogs/DataExportDialog.vue';
 
     import AutoChangeStatusDialog from '../dialogs/AutoChangeStatusDialog.vue';
+    import BlockedGroupsDialog from '../dialogs/BlockedGroupsDialog.vue';
+    import GroupInvitesDialog from '../dialogs/GroupInvitesDialog.vue';
     import ProfileCompletionDialog from '../dialogs/ProfileCompletionDialog.vue';
     import RegistryBackupDialog from '../dialogs/RegistryBackupDialog.vue';
 
     import EditInviteMessageDialog from '../dialogs/EditInviteMessagesDialog.vue';
     import ExportDiscordNamesDialog from '../dialogs/ExportDiscordNamesDialog.vue';
     import GroupCalendarDialog from '../dialogs/GroupCalendarDialog.vue';
+    import ModerationReportsDialog from '../dialogs/ModerationReportsDialog.vue';
     import NoteExportDialog from '../dialogs/NoteExportDialog.vue';
+    import PurchaseHistoryDialog from '../dialogs/PurchaseHistoryDialog.vue';
 
     const { t } = useI18n();
     const { friends } = storeToRefs(useFriendStore());
@@ -43,12 +59,16 @@
     const {
         activeExportSource,
         autoChangeStatus,
+        blockedGroups,
         dataExport,
+        groupInvites,
         infoCompletion,
         editInviteMessages,
         exportDiscordNames,
         groupCalendar,
-        noteExport
+        moderationReports,
+        noteExport,
+        purchaseHistory
     } = storeToRefs(toolsStore);
 
     const activeSource = computed(() => exportSources[activeExportSource.value] ?? null);

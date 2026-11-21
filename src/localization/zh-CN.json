@@ -252,6 +252,18 @@
             "login": "登录",
             "register": "注册",
             "forgotPassword": "忘记密码？",
+            "reset_password": {
+                "title": "重置密码",
+                "description": "输入账号邮箱以接收密码重置链接。",
+                "email": "邮箱",
+                "send": "发送"
+            },
+            "qr": {
+                "button": "使用二维码登录",
+                "hint": "使用 VRChat 手机应用扫描",
+                "cancel": "取消",
+                "failed": "二维码登录失败。"
+            },
             "updater": "检查更新",
             "proxy_settings": "代理设置",
             "settings": "设置",
@@ -430,6 +442,9 @@
             },
             "group": {
                 "header": "群组"
+            },
+            "marketplace": {
+                "header": "市场"
             }
         },
         "favorite": {
@@ -992,7 +1007,11 @@
             "group": {
                 "header": "群组",
                 "calendar": "活动日历",
-                "calendar_description": "查看活动日历"
+                "calendar_description": "查看活动日历",
+                "blocked_groups": "屏蔽群组",
+                "blocked_groups_description": "查看与取消屏蔽你已屏蔽的群组",
+                "group_invites": "群组邀请",
+                "group_invites_description": "接受、拒绝或屏蔽待定的群组邀请"
             },
             "user": {
                 "discord_names_description": "查找好友的 Discord 名称（如果他们有写上去的话）",
@@ -1049,7 +1068,7 @@
                 "info_completion_description": "扫描所有好友与追踪非好友的资料，将新增或变更的简介及状态保存到数据库",
                 "info_completion_hint": "准备好扫描 {count} 个目标。",
                 "info_completion_start": "开始抓取",
-                                "info_completion_again": "再次抓取",
+                "info_completion_again": "再次抓取",
                 "log_viewer": "日志查看器",
                 "log_viewer_description": "按等级、来源与关键字筛选浏览应用会话日志。",
                 "open_log_folder": "打开日志目录",
@@ -1065,7 +1084,11 @@
             "other": {
                 "header": "其它",
                 "edit_invite_message": "编辑邀请消息",
-                "edit_invite_message_description": "编辑邀请或申请加入时使用的消息"
+                "edit_invite_message_description": "编辑邀请或申请加入时使用的消息",
+                "moderation_reports": "我的举报",
+                "moderation_reports_description": "查看和删除你提交的举报",
+                "purchase_history": "购买记录",
+                "purchase_history_description": "查看购买记录与 VRChat 点数交易"
             },
             "database_page": {
                 "overview_header": "数据库概览",
@@ -1102,6 +1125,19 @@
                 "optimizing": "正在优化...",
                 "optimize_success": "数据库优化完成。",
                 "optimize_error": "优化失败：{error}"
+            },
+            "marketplace": {
+                "header": "市场",
+                "vrchat_store": "VRChat 商店",
+                "vrchat_store_description": "浏览并购买 VRChat 商店中的物品",
+                "search_placeholder": "搜索商店",
+                "refresh_tooltip": "刷新商店",
+                "free": "免费",
+                "vrc_plus_price": "{price}（VRC+ 优惠价）",
+                "credits": "{credits}V",
+                "buy": "购买",
+                "owned": "已拥有",
+                "days_left": "剩余 {days} 天"
             }
         },
         "profile": {
@@ -1262,10 +1298,10 @@
                 },
                 "logging": {
                     "header": "日志",
-                    "resource_load": "显示世界内 Udon 网络资源的加载详情",
-                    "empty_avatar": "不在动态里记录模型名称",
-                    "auto_login_delay": "自动登录延迟",
-                    "auto_login_delay_button": "设置延迟（秒）"
+                    "max_file_size": "日志文件最大大小 (MB)",
+                    "max_file_size_description": "会话日志文件达到该大小后自动轮转（1-100 MB）。",
+                    "retention_days": "日志保留时长 (天)",
+                    "retention_days_description": "超过该时长的日志文件会在启动时删除（1-90 天）。"
                 },
                 "automation": {
                     "auto_change_status": "自动化状态切换",
@@ -1291,13 +1327,6 @@
                     "auto_accept_invite_groups": "指定分组",
                     "auto_accept_invite_groups_placeholder": "选择分组",
                     "auto_invite_request_accept_off": "关闭"
-                },
-                "logging": {
-                    "header": "日志",
-                    "max_file_size": "日志文件最大大小 (MB)",
-                    "max_file_size_description": "会话日志文件达到该大小后自动轮转（1-100 MB）。",
-                    "retention_days": "日志保留时长 (天)",
-                    "retention_days_description": "超过该时长的日志文件会在启动时删除（1-90 天）。"
                 },
                 "legal_notice": {
                     "header": "法律声明",
@@ -1366,7 +1395,9 @@
                     "table_density_comfortable": "舒适",
                     "table_density_compact": "紧凑",
                     "table_entries_settings": "条目读取设置",
-                    "table_entries_settings_description": "控制读取列表和进行搜索时加载的条目数量"
+                    "table_entries_settings_description": "控制读取列表和进行搜索时加载的条目数量",
+                    "closed_instances": "显示已关闭实例",
+                    "closed_instances_description": "在世界对话框中显示已经关闭的实例"
                 },
                 "display": {
                     "header": "显示设置"
@@ -1489,7 +1520,16 @@
                         "play": "播放",
                         "tts_test_placeholder": "测试 TTS"
                     },
-                    "busy_warning": "状态设为勿扰时，通知将被禁用。"
+                    "busy_warning": "状态设为勿扰时，通知将被禁用。",
+                    "inventory_notifications": {
+                        "header": "库存与商店",
+                        "inventory_bundle_notifications": "未兑换礼包",
+                        "inventory_bundle_notifications_description": "当库存中有可兑换的礼包时通知。",
+                        "free_store_item_notifications": "免费商店物品",
+                        "free_store_item_notifications_description": "当商店中有新的免费物品时通知。",
+                        "queue_ready_alarm": "队列就绪提示音",
+                        "queue_ready_alarm_description": "排队实例就绪时播放提示音并闪烁窗口。"
+                    }
                 },
                 "custom_rules": {
                     "header": "自定义通知规则",
@@ -2132,6 +2172,7 @@
                 "vrchat_team": "VRChat 团队成员",
                 "age_verified": "已完成年龄验证",
                 "trust_level": "信誉等级",
+                "account_standing": "账号状态",
                 "mutual_friends": "共同好友",
                 "open_in_discord": "在 Discord 中打开",
                 "discord": "Discord"
@@ -2175,6 +2216,7 @@
                 "edit_bio": "个人简介",
                 "edit_pronouns": "人称代词",
                 "report_hacking": "举报这个玩家的开挂/盗模行为",
+                "report_user": "举报用户",
                 "unfriend": "删除好友",
                 "unfriend_success_msg": "已成功删除好友",
                 "logout": "退出登录",
@@ -2226,6 +2268,7 @@
                 "friended": "添加为好友的时间",
                 "unfriended": "删除好友的时间",
                 "avatar_cloning": "是否允许克隆模型",
+                "reduced_profile_animations": "减少资料动画",
                 "booping": "是否允许戳一戳",
                 "avatar_cloning_allow": "允许",
                 "avatar_cloning_deny": "不允许",
@@ -2250,7 +2293,17 @@
                 "instance_closed_at": "关闭时间",
                 "instance_minimum_avatar_performance": "最低角色性能等级",
                 "economy_creator": "创作者经济成员",
-                "instance_announcement_tooltip": "发送房间公告"
+                "instance_announcement_tooltip": "发送房间公告",
+                "instance_languages": "语言：",
+                "instance_creation_language": "实例创建语言",
+                "instance_calendar_link_tooltip": "关联日历事件",
+                "instance_calendar_event": "日历事件",
+                "rename_instance": "重命名实例",
+                "instance_hype_train": "Hype Train",
+                "instance_hype_train_gifts": "礼物：",
+                "instance_hype_train_contributors": "贡献者：",
+                "instance_hype_train_time_remaining": "剩余时间：",
+                "instance_hype_train_started": "开始于："
             },
             "groups": {
                 "header": "群组",
@@ -2301,7 +2354,8 @@
                 "all": "所有",
                 "public": "公开",
                 "private": "私人",
-                "group_by": "分组方式："
+                "group_by": "分组方式：",
+                "purchased": "已购买"
             },
             "json": {
                 "header": "原始 JSON 信息"
@@ -2469,6 +2523,9 @@
             },
             "json": {
                 "header": "原始 JSON 信息"
+            },
+            "store": {
+                "header": "商店"
             }
         },
         "avatar": {
@@ -2543,7 +2600,10 @@
                 "memo": "备注",
                 "memo_placeholder": "点此添加备注",
                 "listings": "列表",
-                "gallery": "模型相册"
+                "gallery": "模型相册",
+                "copy_name": "复制名称",
+                "purchase_confirm": "以 {price} VRC 点数购买 {name}？VRC 点数需用真实货币购买，且此购买无法撤销。",
+                "purchase_success": "购买成功"
             },
             "json": {
                 "header": "原始 JSON 信息"
@@ -2565,6 +2625,9 @@
                 "hidden": "可见性：隐藏",
                 "subscribed": "接收群组通知",
                 "unsubscribed": "未订阅"
+            },
+            "gallery": {
+                "header": "相册"
             },
             "actions": {
                 "represent_tooltip": "显示在名牌上",
@@ -2657,9 +2720,6 @@
                 "manager_notes": "群组内备注：",
                 "search": "搜索"
             },
-            "gallery": {
-                "header": "相册"
-            },
             "json": {
                 "header": "原始 JSON 信息"
             },
@@ -2682,6 +2742,9 @@
                 },
                 "confirm_title": "转让群组所有权",
                 "confirm_description": "确定要发送将 {groupName} 的所有权移交至 {displayName} 的请求吗？"
+            },
+            "store": {
+                "header": "商店"
             }
         },
         "favorite": {
@@ -3456,6 +3519,38 @@
             "sending": "发送中...",
             "send": "发送公告"
         },
+        "moderation_report": {
+            "header": "举报",
+            "category": "分类",
+            "reason": "理由",
+            "description": "描述",
+            "description_placeholder": "描述发生了什么（可选）",
+            "no_options": "此内容没有可用的举报选项。",
+            "cancel": "取消",
+            "submit": "提交举报",
+            "success": "举报已提交"
+        },
+        "moderation_reports": {
+            "header": "我的举报",
+            "filter_type": "类型",
+            "all": "全部",
+            "load_more": "载入更多",
+            "delete_confirm": "删除此举报？"
+        },
+        "group_invites": {
+            "header": "群组邀请",
+            "invited": "受邀",
+            "requested": "已申请",
+            "cancel_request": "取消加入申请",
+            "accept": "接受",
+            "decline": "拒绝",
+            "block": "屏蔽",
+            "accepted": "已加入群组"
+        },
+        "blocked_groups": {
+            "header": "已屏蔽的群组",
+            "unblock": "取消屏蔽"
+        },
         "group_roles": {
             "header": "管理群组角色",
             "view_header": "群组角色",
@@ -3470,6 +3565,8 @@
             "added_on_join_description": "新成员加入时自动获得",
             "requires_two_factor": "需要两步验证",
             "requires_two_factor_description": "成员需要启用两步验证才能使用此角色",
+            "requires_purchase": "需要购买",
+            "requires_purchase_description": "成员必须购买群组订阅才能获得此身份组",
             "permissions": "权限",
             "management_permissions": "管理权限",
             "default_role": "默认角色",
@@ -3485,6 +3582,44 @@
             "save_failed": "保存角色失败",
             "deleted": "角色已删除",
             "delete_failed": "删除角色失败"
+        },
+        "purchase_history": {
+            "header": "购买记录",
+            "filter_type": "类型",
+            "all": "全部",
+            "gift": "礼物",
+            "inactive": "未激活",
+            "seller": "卖家",
+            "free": "免费",
+            "ends": "结束",
+            "purchases": "购买项",
+            "transactions": "交易",
+            "from": "来自",
+            "balance": "余额"
+        },
+        "free_store_item_dialog": {
+            "header": "免费商店物品",
+            "description": "这些免费物品现已在 VRChat 商店中提供。",
+            "dont_show_again": "不再显示",
+            "close": "关闭",
+            "claim": "全部领取",
+            "claim_success": "已领取 {count} 个免费物品"
+        },
+        "inventory_bundle_dialog": {
+            "header": "新库存礼包",
+            "description": "你的库存中有未打开的礼包。",
+            "dont_show_again": "不再显示",
+            "close": "关闭",
+            "consume": "使用",
+            "consume_success": "礼包已使用"
+        },
+        "instance_calendar_link": {
+            "header": "关联日历事件",
+            "no_events": "未找到该群组可关联的日历事件。",
+            "event": "事件",
+            "remove": "取消关联",
+            "saving": "保存中...",
+            "assign": "关联事件"
         }
     },
     "confirm": {
@@ -3508,6 +3643,8 @@
         "delete_group": "确定要删除群组 {name} 吗？",
         "delete_post": "确定要删除这个公告吗？",
         "block_group": "确定要屏蔽这个群组吗？",
+        "delete_gallery": "确定要删除相册 {name} 及其所有照片吗？",
+        "delete_gallery_image": "确定要删除这个照片吗？",
         "unblock_group": "确定要取消屏蔽这个群组吗？",
         "leave_group": "确定要离开这个群组吗？",
         "disable_gamelog": "确定要禁用游戏日志吗？",
@@ -3725,6 +3862,10 @@
             "search_limit_returns_warning": "过大的数值可能会导致程序卡死，如无必要，不要修改这些值。",
             "cancel": "取消",
             "save": "保存"
+        },
+        "rename_instance": {
+            "header": "重命名实例",
+            "description": "输入此实例的新名称，留空则恢复默认。"
         }
     },
     "message": {
@@ -3736,6 +3877,7 @@
             "email_2fa_no_credentials": "由于登录数据无效，无法重新发送验证码邮件，请重新登录。",
             "incorrect_primary_password": "独立密码错误",
             "saved_credentials_invalid": "保存的账号信息不再有效，这可能是因为 IP 地址发生了变化导致登录状态过期。",
+            "check_your_email": "请查收邮箱中的验证码。",
             "account_removed": "已移除账号。",
             "auto_login_success": "自动登录成功。",
             "auto_login_failed": "自动登录失败。",
@@ -3766,7 +3908,10 @@
             "removed_form_queue": "已从等待队列中移除 {worldName}",
             "not_allowed": "你无权访问此房间",
             "create_failed": "房间创建失败",
-            "announcement_sent": "房间公告已发送"
+            "announcement_sent": "房间公告已发送",
+            "renamed": "实例已重命名",
+            "calendar_linked": "已关联日历事件",
+            "calendar_unlinked": "已取消关联日历事件"
         },
         "avatar": {
             "selected": "模型已更换",

@@ -4,6 +4,7 @@ import { toast } from 'vue-sonner';
 import { closeWebSocket, initWebsocket } from '../services/websocket';
 import { queryClient } from '../queries';
 import { useAuthStore } from '../stores/auth';
+import { useInstanceStore } from '../stores/instance';
 import { useNotificationStore } from '../stores/notification';
 import { useUpdateLoopStore } from '../stores/updateLoop';
 import { useUserStore } from '../stores/user';
@@ -51,10 +52,12 @@ export async function runLogoutFlow() {
 export function runLoginSuccessFlow(json) {
     const updateLoopStore = useUpdateLoopStore();
     const authStore = useAuthStore();
+    const instanceStore = useInstanceStore();
 
     updateLoopStore.setNextCurrentUserRefresh(420); // 7mins
     applyCurrentUser(json);
     watchState.isAuthenticated = true;
     initWebsocket();
     void authStore.getPermissions();
+    void instanceStore.loadInstanceCategoriesAndVibes();
 }

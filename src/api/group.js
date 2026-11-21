@@ -444,6 +444,33 @@ const groupReq = {
     },
 
     /**
+     * @param {{ membershipStatus: 'invited' | 'requested' | 'userblocked' }} params
+     * @returns { Promise<{json: any, params}> }
+     */
+    getMyGroupsByStatus(params) {
+        return this.getBlockedGroups(params);
+    },
+
+    /**
+     * @param {{ groupId: string }} params
+     * @returns { Promise<{json: any, params}> }
+     */
+    declineGroupInvite(params) {
+        return request(
+            `groups/${params.groupId}/members/${getCurrentUserId()}`,
+            {
+                method: 'DELETE'
+            }
+        ).then((json) => {
+            const args = {
+                json,
+                params
+            };
+            return args;
+        });
+    },
+
+    /**
      * @param {{
      * groupId: string
      * }} params
@@ -884,9 +911,115 @@ const groupReq = {
         });
     },
 
-    getGroupCalendar(groupId) {
+    /**
+     * @param {{ groupId: string, name: string, description?: string, membersOnly?: boolean, roleIdsToView?: string[], roleIdsToSubmit?: string[], roleIdsToAutoApprove?: string[], roleIdsToManage?: string[] }} params
+     * @returns {Promise<{ json: any, params }>}
+     */
+    createGroupGallery(params) {
+        const { groupId, ...body } = params;
+        return request(`groups/${groupId}/galleries`, {
+            method: 'POST',
+            params: body
+        }).then((json) => {
+            const args = {
+                json,
+                params
+            };
+            refetchActiveGroupScope(groupId);
+            return args;
+        });
+    },
+
+    /**
+     * @param {{ groupId: string, galleryId: string }} params
+     * @returns {Promise<{ json: any, params }>}
+     */
+    deleteGroupGallery(params) {
+        return request(
+            `groups/${params.groupId}/galleries/${params.galleryId}`,
+            {
+                method: 'DELETE'
+            }
+        ).then((json) => {
+            const args = {
+                json,
+                params
+            };
+            refetchActiveGroupScope(params.groupId);
+            return args;
+        });
+    },
+
+    /**
+     * @param {{ groupId: string, galleryId: string, name?: string, description?: string, membersOnly?: boolean, roleIdsToView?: string[], roleIdsToSubmit?: string[], roleIdsToAutoApprove?: string[], roleIdsToManage?: string[] }} params
+     * @returns {Promise<{ json: any, params }>}
+     */
+    editGroupGallery(params) {
+        const { groupId, galleryId, ...body } = params;
+        return request(`groups/${groupId}/galleries/${galleryId}`, {
+            method: 'PUT',
+            params: body
+        }).then((json) => {
+            const args = {
+                json,
+                params
+            };
+            refetchActiveGroupScope(groupId);
+            return args;
+        });
+    },
+
+    /**
+     * @param {{ groupId: string, galleryId: string, fileId: string }} params
+     * @returns {Promise<{ json: any, params }>}
+     */
+    addGroupGalleryImage(params) {
+        return request(
+            `groups/${params.groupId}/galleries/${params.galleryId}/images`,
+            {
+                method: 'POST',
+                params: {
+                    fileId: params.fileId
+                }
+            }
+        ).then((json) => {
+            const args = {
+                json,
+                params
+            };
+            refetchActiveGroupScope(params.groupId);
+            return args;
+        });
+    },
+
+    /**
+     * @param {{ groupId: string, galleryId: string, imageId: string }} params
+     * @returns {Promise<{ json: any, params }>}
+     */
+    deleteGroupGalleryImage(params) {
+        return request(
+            `groups/${params.groupId}/galleries/${params.galleryId}/images/${params.imageId}`,
+            {
+                method: 'DELETE'
+            }
+        ).then((json) => {
+            const args = {
+                json,
+                params
+            };
+            refetchActiveGroupScope(params.groupId);
+            return args;
+        });
+    },
+
+    /**
+     * @param {string} groupId
+     * @param {object} [query]
+     */
+    getGroupCalendar(groupId, query) {
         return request(`calendar/${groupId}`, {
-            method: 'GET'
+            method: 'GET',
+            params: query
         }).then((json) => {
             const args = {
                 json,

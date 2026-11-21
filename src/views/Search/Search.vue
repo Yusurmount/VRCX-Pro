@@ -10,6 +10,7 @@
                     <TabsTrigger value="user">{{ t('view.search.user.header') }}</TabsTrigger>
                     <TabsTrigger value="world">{{ t('view.search.world.header') }}</TabsTrigger>
                     <TabsTrigger value="avatar">{{ t('view.search.avatar.header') }}</TabsTrigger>
+                    <TabsTrigger value="marketplace">{{ t('view.search.marketplace.header') }}</TabsTrigger>
                     <TabsTrigger value="group">{{ t('view.search.group.header') }}</TabsTrigger>
                 </TabsList>
                 <div class="flex min-w-0 flex-1 items-center">
@@ -255,6 +256,54 @@
                     @prev="paginationConfig.onPrev"
                     @next="paginationConfig.onNext" />
             </TabsContent>
+            <TabsContent value="marketplace" class="flex flex-col min-h-0 flex-1">
+                <div class="flex-1 overflow-y-auto min-h-0" style="flex: 9">
+                    <div v-if="isSearchMarketplaceLoading" class="flex items-center justify-center h-full">
+                        <Spinner class="text-2xl" />
+                    </div>
+                    <template v-else-if="searchMarketplaceResults.length > 0">
+                        <ItemGroup
+                            class="grid gap-3"
+                            style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr))">
+                            <Item
+                                v-for="avatar in searchMarketplaceResults"
+                                :key="avatar.id"
+                                variant="outline"
+                                size="sm"
+                                class="cursor-pointer p-3"
+                                as-child>
+                                <div class="overflow-hidden" @click="showAvatarDialog(avatar.id)">
+                                    <ItemHeader>
+                                        <img
+                                            :src="avatar.thumbnailImageUrl || avatar.imageUrl"
+                                            :alt="avatar.name"
+                                            loading="lazy"
+                                            class="aspect-[16/10] w-full rounded-lg object-cover" />
+                                    </ItemHeader>
+                                    <ItemContent class="min-w-0">
+                                        <TooltipWrapper side="top" :content="avatar.name">
+                                            <ItemTitle class="truncate w-auto">{{ avatar.name }}</ItemTitle>
+                                        </TooltipWrapper>
+                                        <ItemDescription class="line-clamp-1 text-xs">
+                                            {{ avatar.authorName }}
+                                        </ItemDescription>
+                                        <ItemDescription class="line-clamp-1 text-xs">
+                                            {{ formatMarketplacePrice(avatar) }}
+                                        </ItemDescription>
+                                    </ItemContent>
+                                </div>
+                            </Item>
+                        </ItemGroup>
+                    </template>
+                    <DataTableEmpty v-else type="nodata" />
+                </div>
+                <SearchPagination
+                    :show="paginationConfig.show"
+                    :prev-disabled="paginationConfig.prevDisabled"
+                    :next-disabled="paginationConfig.nextDisabled"
+                    @prev="paginationConfig.onPrev"
+                    @next="paginationConfig.onNext" />
+            </TabsContent>
             <TabsContent value="group" class="flex flex-col min-h-0 flex-1">
                 <div class="flex-1 overflow-y-auto min-h-0" style="flex: 9">
                     <div v-if="isSearchGroupLoading" class="flex items-center justify-center h-full">
@@ -333,7 +382,11 @@
     import { useI18n } from 'vue-i18n';
 
     import { useAppearanceSettingsStore, useAuthStore, useAvatarProviderStore, useSearchStore } from '../../stores';
-    import { convertFileUrlToImageUrl, languageClass } from '../../shared/utils';
+    import {
+        commaNumber,
+        convertFileUrlToImageUrl,
+        languageClass
+    } from '../../shared/utils';
     import { useUserDisplay } from '../../composables/useUserDisplay';
     import { showAvatarDialog } from '../../coordinators/avatarCoordinator';
     import { showGroupDialog } from '../../coordinators/groupCoordinator';
@@ -343,6 +396,7 @@
     import { useSearchWorld } from './composables/useSearchWorld';
     import { useSearchUser } from './composables/useSearchUser';
     import { useSearchGroup } from './composables/useSearchGroup';
+    import { useSearchMarketplace } from './composables/useSearchMarketplace';
 
     const { randomUserColours } = storeToRefs(useAppearanceSettingsStore());
     const { avatarRemoteDatabaseProviderList, avatarRemoteDatabaseProvider, isAvatarProviderDialogVisible } =
@@ -415,6 +469,16 @@
     } = useSearchWorld();
 
     const {
+        searchMarketplaceParams,
+        searchMarketplaceResults,
+        searchMarketplaceHasNext,
+        isSearchMarketplaceLoading,
+        searchMarketplace,
+        moreSearchMarketplace,
+        clearMarketplaceSearch
+    } = useSearchMarketplace();
+
+    const {
         searchGroupParams,
         searchGroupResults,
         isSearchGroupLoading,
@@ -452,6 +516,16 @@
                     onPrev: () => moreSearchAvatar(-1),
                     onNext: () => moreSearchAvatar(1)
                 };
+            case 'marketplace':
+                return {
+                    show:
+                        searchMarketplaceResults.value.length > 0 &&
+                        !isSearchMarketplaceLoading.value,
+                    prevDisabled: !searchMarketplaceParams.value.offset,
+                    nextDisabled: !searchMarketplaceHasNext.value,
+                    onPrev: () => moreSearchMarketplace(-1),
+                    onNext: () => moreSearchMarketplace(1)
+                };
             case 'group':
                 return {
                     show: searchGroupResults.value.length > 0 && !isSearchGroupLoading.value,
@@ -470,6 +544,29 @@
     }
 
     /**
+     * @param {object} avatar
+     * @returns {string}
+     */
+    function formatMarketplacePrice(avatar) {
+        const prices = (avatar.publishedListings ?? [])
+            .map((listing) => listing.priceTokens)
+            .filter((price) => typeof price === 'number');
+        const lowestPrice = prices.length
+            ? Math.min(...prices)
+            : avatar.lowestPrice;
+        const highestPrice = prices.length
+            ? Math.max(...prices)
+            : avatar.highestPrice;
+        if (lowestPrice == null) {
+            return '';
+        }
+        if (highestPrice == null || highestPrice === lowestPrice) {
+            return `${commaNumber(lowestPrice)}V`;
+        }
+        return `${commaNumber(lowestPrice)}V – ${commaNumber(highestPrice)}V`;
+    }
+
+    /**
      *
      */
     function handleClearSearch() {
@@ -477,6 +574,7 @@
         clearWorldSearch();
         clearAvatarSearch();
         clearGroupSearch();
+        clearMarketplaceSearch();
         clearSearch();
     }
 
@@ -505,6 +603,9 @@
                 break;
             case 'avatar':
                 searchAvatar();
+                break;
+            case 'marketplace':
+                searchMarketplace();
                 break;
             case 'group':
                 searchGroup();

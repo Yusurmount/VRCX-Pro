@@ -64,7 +64,8 @@
                 <div>
                     <h2 class="m-0" style="font-weight: bold; text-align: center">{{ t('view.login.login') }}</h2>
                     <form id="login-form" @submit.prevent="onSubmit">
-                        <FieldGroup class="gap-3">
+                        <QrLogin v-model:active="qrActive">
+                        <FieldGroup v-show="!qrActive" class="gap-3">
                             <VeeField v-slot="{ field, errors }" name="username">
                                 <Field :data-invalid="!!errors.length">
                                     <FieldLabel for="login-form-username" class="text-foreground">
@@ -107,14 +108,16 @@
                                 </Field>
                             </VeeField>
                         </FieldGroup>
-                        <label class="inline-flex items-center gap-2 mr-2 mt-3 text-sm">
+                        <label v-show="!qrActive" class="inline-flex items-center gap-2 mr-2 mt-3 text-sm">
                             <Checkbox v-model="loginForm.saveCredentials" />
                             <span>{{ t('view.login.field.saveCredentials') }}</span>
                         </label>
+                        <ResetPasswordDialog v-if="!qrActive" />
 
-                        <Field class="mt-4">
+                        <Field v-show="!qrActive" class="mt-4">
                             <Button type="submit" size="lg" style="width: 100%">{{ t('view.login.login') }}</Button>
                         </Field>
+                        </QrLogin>
                     </form>
                     <Button
                         variant="Secondary"
@@ -172,11 +175,6 @@
 
             <div class="x-legal-notice-container">
                 <div class="text-center text-xs">
-                    <p>
-                        <a class="cursor-pointer" @click="openExternalLink('https://vrchat.com/home/password')">{{
-                            t('view.login.forgotPassword')
-                        }}</a>
-                    </p>
                     <p>
                         &copy; 2019-2026
                         <a class="cursor-pointer" @click="openExternalLink('https://github.com/pypy-vrc')">pypy</a>
@@ -249,6 +247,8 @@
     import { watchState } from '../../services/watchState';
 
     import LoginSettingsDialog from './Dialog/LoginSettingsDialog.vue';
+    import ResetPasswordDialog from './Dialog/ResetPasswordDialog.vue';
+    import QrLogin from './components/QrLogin.vue';
 
     const { userImage } = useUserDisplay();
     const { showVRCXUpdateDialog } = useVRCXUpdaterStore();
@@ -279,6 +279,7 @@
     const { t } = useI18n();
 
     const savedCredentials = ref({});
+    const qrActive = ref(false);
     const requiredMessage = 'Required';
 
     const formSchema = toTypedSchema(

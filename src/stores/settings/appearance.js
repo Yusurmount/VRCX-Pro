@@ -67,6 +67,7 @@ export const useAppearanceSettingsStore = defineStore(
         const hideNicknames = ref(false);
         const showInstanceIdInLocation = ref(false);
         const isAgeGatedInstancesVisible = ref(false);
+        const isClosedInstancesVisible = ref(true);
         const sortFavorites = ref(true);
         const instanceUsersSortAlphabetical = ref(false);
         const tablePageSize = ref(15);
@@ -164,6 +165,7 @@ export const useAppearanceSettingsStore = defineStore(
                 hideNicknamesConfig,
                 showInstanceIdInLocationConfig,
                 isAgeGatedInstancesVisibleConfig,
+                isClosedInstancesVisibleConfig,
                 sortFavoritesConfig,
                 instanceUsersSortAlphabeticalConfig,
                 tablePageSizeConfig,
@@ -338,6 +340,7 @@ export const useAppearanceSettingsStore = defineStore(
             hideNicknames.value = hideNicknamesConfig;
             showInstanceIdInLocation.value = showInstanceIdInLocationConfig;
             isAgeGatedInstancesVisible.value = isAgeGatedInstancesVisibleConfig;
+            isClosedInstancesVisible.value = isClosedInstancesVisibleConfig;
             sortFavorites.value = sortFavoritesConfig;
             instanceUsersSortAlphabetical.value =
                 instanceUsersSortAlphabeticalConfig;
@@ -709,6 +712,13 @@ export const useAppearanceSettingsStore = defineStore(
         /**
          *
          */
+        function setIsClosedInstancesVisible() {
+            isClosedInstancesVisible.value = !isClosedInstancesVisible.value;
+            configRepository.setBool(
+                'VRCX_isClosedInstancesVisible',
+                isClosedInstancesVisible.value
+            );
+        }
         function setIsAgeGatedInstancesVisible() {
             isAgeGatedInstancesVisible.value =
                 !isAgeGatedInstancesVisible.value;
@@ -1307,6 +1317,7 @@ export const useAppearanceSettingsStore = defineStore(
             hideNicknames,
             showInstanceIdInLocation,
             isAgeGatedInstancesVisible,
+            isClosedInstancesVisible,
             sortFavorites,
             instanceUsersSortAlphabetical,
             tablePageSize,
@@ -1355,6 +1366,7 @@ export const useAppearanceSettingsStore = defineStore(
             setHideNicknames,
             setShowInstanceIdInLocation,
             setIsAgeGatedInstancesVisible,
+            setIsClosedInstancesVisible,
             setSortFavorites,
             setInstanceUsersSortAlphabetical,
             setTablePageSize,
