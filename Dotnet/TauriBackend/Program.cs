@@ -57,13 +57,10 @@ internal static class Program
         DatabaseFile = Path.Combine(dataDirectory, "VRCX.sqlite3");
         UpdateDirectory = Path.Combine(Path.GetTempPath(), "VRCX", "update");
         UpdatingLock = new object();
-        // The Rust shell owns the session stamp (generated at app start) so
-        // shell events and sidecar events share one session file.
-        FileLog.Init(ReadLogSessionArg(args), Version);
         AppDomain.CurrentDomain.UnhandledException += (_, eventArgs) =>
         {
             if (eventArgs.ExceptionObject is Exception error)
-                FileLog.Write("error", "sidecar:unhandled", error.ToString());
+                Console.Error.WriteLine(error);
         };
         LoadStorage();
         Sqlite.Init(DatabaseFile);
@@ -136,18 +133,6 @@ internal static class Program
         // their WaitAsync yet are still waited for.
         while (Volatile.Read(ref inFlight) > 0)
             await Task.Delay(50);
-        FileLog.SessionEnd();
-    }
-
-    /// <summary>Extracts `--log-session=yyyyMMdd-HHmmss` passed by the Rust shell.</summary>
-    private static string ReadLogSessionArg(string[] args)
-    {
-        foreach (var arg in args)
-        {
-            if (arg.StartsWith("--log-session=", StringComparison.Ordinal))
-                return arg["--log-session=".Length..];
-        }
-        return string.Empty;
     }
 
     /// <summary>
@@ -354,11 +339,6 @@ internal static class Program
         "getvrchatscreenshotslocation" => GetVrChatScreenshotsFolder(),
         "getvrchatcachelocation" => GetVrChatAssetBundleCacheFolder(),
         "openvrcxappdatafolder" => OpenExplorerFolder(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VRCX")),
-        "openapplogfolder" => OpenExplorerFolder(FileLog.LogDirectory),
-        "writeapplogs" => WriteAppLogs(args),
-        "setlogsettings" => SetLogSettings(args),
-        "getapplogfiles" => FileLog.ListFiles(),
-        "readapplog" => ReadAppLog(args),
         "openvrcappdatafolder" => OpenExplorerFolder(GetVrChatAppDataFolder()),
         "openvrcphotosfolder" => OpenExplorerFolder(GetVrChatPhotosFolder()),
         "openvrcscreenshotsfolder" => OpenExplorerFolder(GetVrChatScreenshotsFolder()),
@@ -800,47 +780,6 @@ internal static class Program
             return true;
         }
         catch { return false; }
-    }
-
-    /// <summary>Appends a batch of pre-formatted frontend log lines to the session file.</summary>
-    private static bool WriteAppLogs(JsonElement[] args)
-    {
-        if (args.Length == 0 || args[0].ValueKind != JsonValueKind.Array) return false;
-        var lines = new List<string>();
-        foreach (var element in args[0].EnumerateArray())
-        {
-            if (element.ValueKind == JsonValueKind.String)
-                lines.Add(element.GetString() ?? string.Empty);
-        }
-        FileLog.WriteAppLines(lines);
-        return true;
-    }
-
-    /// <summary>
-    /// Pushes the settings UI's log limits into FileLog. Values arrive as JSON
-    /// numbers; strings are tolerated because older callers may stringify.
-    /// </summary>
-    private static bool SetLogSettings(JsonElement[] args)
-    {
-        var maxMb = args.ElementAtOrDefault(0).ValueKind == JsonValueKind.Number
-            ? args[0].GetInt32()
-            : 10;
-        var retentionDays = args.ElementAtOrDefault(1).ValueKind == JsonValueKind.Number
-            ? args[1].GetInt32()
-            : 7;
-        FileLog.Configure(maxMb, retentionDays);
-        return true;
-    }
-
-    private static string ReadAppLog(JsonElement[] args)
-    {
-        var fileName = args.ElementAtOrDefault(0).ValueKind == JsonValueKind.String
-            ? args[0].GetString() ?? string.Empty
-            : string.Empty;
-        var maxBytes = args.ElementAtOrDefault(1).ValueKind == JsonValueKind.Number
-            ? args[1].GetInt64()
-            : 2 * 1024 * 1024;
-        return FileLog.ReadFile(fileName, maxBytes);
     }
 
     private static bool OpenExplorerFolder(string path)

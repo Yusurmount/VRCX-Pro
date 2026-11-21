@@ -1046,19 +1046,16 @@ impl McpServer {
                 match tokio::net::TcpListener::bind(&addr).await {
                     Ok(listener) => {
                         println!("[MCP] Server listening on http://{addr}/mcp");
-                        crate::app_log("info", "shell:mcp", &format!("MCP server listening on {addr}"));
                         let server = axum::serve(listener, app);
                         let _ = server
                             .with_graceful_shutdown(async move {
                                 let _ = shutdown_rx.recv().await;
                                 println!("[MCP] Server shutting down");
-                                crate::app_log("info", "shell:mcp", "MCP server shutting down");
                             })
                             .await;
                     }
                     Err(e) => {
                         eprintln!("[MCP] Failed to bind to {addr}: {e}");
-                        crate::app_log("error", "shell:mcp", &format!("MCP failed to bind to {addr}: {e}"));
                     }
                 }
             });

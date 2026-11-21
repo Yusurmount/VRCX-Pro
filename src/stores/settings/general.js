@@ -44,8 +44,6 @@ export const useGeneralSettingsStore = defineStore('GeneralSettings', () => {
     const recentActionCooldownEnabled = ref(false);
     const recentActionCooldownMinutes = ref(60);
     const autoDeclineFriendRequests = ref(false);
-    const logMaxFileSizeMb = ref(10);
-    const logRetentionDays = ref(7);
 
     async function initGeneralSettings() {
         const [
@@ -74,9 +72,7 @@ export const useGeneralSettingsStore = defineStore('GeneralSettings', () => {
             autoAcceptInviteGroupsStrConfig,
             recentActionCooldownEnabledConfig,
             recentActionCooldownMinutesConfig,
-            autoDeclineFriendRequestsConfig,
-            logMaxFileSizeMbConfig,
-            logRetentionDaysConfig
+            autoDeclineFriendRequestsConfig
         ] = await Promise.all([
             configRepository.getBool('VRCX_StartAtWindowsStartup', false),
             VRCXStorage.Get('VRCX_StartAsMinimizedState'),
@@ -118,9 +114,7 @@ export const useGeneralSettingsStore = defineStore('GeneralSettings', () => {
             configRepository.getString('VRCX_autoAcceptInviteGroups', '[]'),
             configRepository.getBool('VRCX_recentActionCooldownEnabled', false),
             configRepository.getInt('VRCX_recentActionCooldownMinutes', 60),
-            configRepository.getBool('VRCX_autoDeclineFriendRequests', false),
-            configRepository.getInt('VRCX_logMaxFileSizeMB', 10),
-            configRepository.getInt('VRCX_logRetentionDays', 7)
+            configRepository.getBool('VRCX_autoDeclineFriendRequests', false)
         ]);
 
         isStartAtWindowsStartup.value = isStartAtWindowsStartupConfig;
@@ -174,26 +168,8 @@ export const useGeneralSettingsStore = defineStore('GeneralSettings', () => {
         recentActionCooldownEnabled.value = recentActionCooldownEnabledConfig;
         recentActionCooldownMinutes.value = recentActionCooldownMinutesConfig;
         autoDeclineFriendRequests.value = autoDeclineFriendRequestsConfig;
-        logMaxFileSizeMb.value = logMaxFileSizeMbConfig;
-        logRetentionDays.value = logRetentionDaysConfig;
 
         await AppApi.SetStartup(isStartAtWindowsStartup.value);
-
-        // Push the log limits to the sidecar (clamping happens on its side).
-        pushLogSettings();
-    }
-
-    /** Notifies the sidecar of the log limits; tolerates a missing sidecar. */
-    function pushLogSettings() {
-        try {
-            const pushed = AppApi.SetLogSettings(
-                logMaxFileSizeMb.value,
-                logRetentionDays.value
-            );
-            pushed?.catch?.(() => {});
-        } catch {
-            // the sidecar (or its test mock) may not expose logging yet
-        }
     }
 
     initGeneralSettings();
@@ -491,30 +467,6 @@ export const useGeneralSettingsStore = defineStore('GeneralSettings', () => {
         );
     }
 
-    /**
-     * @param {number} value
-     */
-    function setLogMaxFileSizeMb(value) {
-        const parsed = parseInt(value, 10);
-        logMaxFileSizeMb.value = Number.isNaN(parsed)
-            ? 10
-            : Math.min(100, Math.max(1, parsed));
-        configRepository.setInt('VRCX_logMaxFileSizeMB', logMaxFileSizeMb.value);
-        pushLogSettings();
-    }
-
-    /**
-     * @param {number} value
-     */
-    function setLogRetentionDays(value) {
-        const parsed = parseInt(value, 10);
-        logRetentionDays.value = Number.isNaN(parsed)
-            ? 7
-            : Math.min(90, Math.max(1, parsed));
-        configRepository.setInt('VRCX_logRetentionDays', logRetentionDays.value);
-        pushLogSettings();
-    }
-
     return {
         isStartAtWindowsStartup,
         isStartAsMinimizedState,
@@ -541,8 +493,6 @@ export const useGeneralSettingsStore = defineStore('GeneralSettings', () => {
         recentActionCooldownEnabled,
         recentActionCooldownMinutes,
         autoDeclineFriendRequests,
-        logMaxFileSizeMb,
-        logRetentionDays,
 
         setIsStartAtWindowsStartup,
         setIsStartAsMinimizedState,
@@ -569,8 +519,6 @@ export const useGeneralSettingsStore = defineStore('GeneralSettings', () => {
         promptProxySettings,
         setRecentActionCooldownEnabled,
         setRecentActionCooldownMinutes,
-        setAutoDeclineFriendRequests,
-        setLogMaxFileSizeMb,
-        setLogRetentionDays
+        setAutoDeclineFriendRequests
     };
 });

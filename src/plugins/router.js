@@ -164,12 +164,6 @@ const routes = [
                 meta: { navKeys: ['tool-vrchat-store', 'tools'] }
             },
             {
-                path: 'tools/logs',
-                name: 'log-viewer',
-                component: () => import('./../views/LogViewer/LogViewer.vue'),
-                meta: { navKeys: ['tool-log-viewer', 'tools'] }
-            },
-            {
                 path: 'settings',
                 name: 'settings',
                 component: () => import('./../views/Settings/Settings.vue'),
