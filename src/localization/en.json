@@ -985,23 +985,6 @@
                 "table_unique_avatars": "Unique Avatars"
             }
         },
-        "logs": {
-            "header": "Log Viewer",
-            "session": "Session",
-            "refresh": "Refresh",
-            "follow": "Follow new lines",
-            "search_placeholder": "Search messages...",
-            "all": "All",
-            "level": "Level",
-            "source_ui": "User actions",
-            "action_click": "Click",
-            "action_dialog": "Dialog",
-            "action_navigate": "Navigate",
-            "source": "Source",
-            "empty": "No log entries match the current filters.",
-            "load_error": "Failed to load log files.",
-            "entries_count": "{count} entries"
-        },
         "tools": {
             "header": "Tools",
             "group": {
@@ -1069,10 +1052,6 @@
                 "info_completion_hint": "Ready to scan {count} targets.",
                 "info_completion_start": "Start Sync",
                 "info_completion_again": "Sync Again",
-                "log_viewer": "Log Viewer",
-                "log_viewer_description": "Browse the application session logs with level, source and text filters.",
-                "open_log_folder": "Open Log Folder",
-                "open_log_folder_description": "Open the folder containing the application session log files.",
                 "info_completion_cancel": "Cancel",
                 "info_completion_close": "Close",
                 "info_completion_progress": "Scanning {current} / {total}...",
@@ -1297,11 +1276,7 @@
                     "group_placeholder": "Select Groups"
                 },
                 "logging": {
-                    "header": "Logging",
-                    "max_file_size": "Max log file size (MB)",
-                    "max_file_size_description": "A session log file rotates once it reaches this size (1-100 MB).",
-                    "retention_days": "Keep logs for (days)",
-                    "retention_days_description": "Log files older than this are deleted on startup (1-90 days)."
+                    "header": "Logging"
                 },
                 "automation": {
                     "auto_change_status": "Auto Status & Invites",

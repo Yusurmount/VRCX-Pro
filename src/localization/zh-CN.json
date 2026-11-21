@@ -985,23 +985,6 @@
                 "table_unique_avatars": "使用模型数"
             }
         },
-        "logs": {
-            "header": "日志查看器",
-            "session": "会话",
-            "refresh": "刷新",
-            "follow": "跟随新日志",
-            "search_placeholder": "搜索消息...",
-            "all": "全部",
-            "level": "等级",
-            "source_ui": "用户操作",
-            "action_click": "点击",
-            "action_dialog": "对话框",
-            "action_navigate": "跳转",
-            "source": "来源",
-            "empty": "没有符合当前筛选条件的日志。",
-            "load_error": "日志文件加载失败。",
-            "entries_count": "{count} 条"
-        },
         "tools": {
             "header": "工具",
             "group": {
@@ -1069,10 +1052,6 @@
                 "info_completion_hint": "准备好扫描 {count} 个目标。",
                 "info_completion_start": "开始抓取",
                 "info_completion_again": "再次抓取",
-                "log_viewer": "日志查看器",
-                "log_viewer_description": "按等级、来源与关键字筛选浏览应用会话日志。",
-                "open_log_folder": "打开日志目录",
-                "open_log_folder_description": "打开保存应用会话日志文件的目录。",
                 "info_completion_cancel": "取消",
                 "info_completion_close": "关闭",
                 "info_completion_progress": "正在扫描 {current} / {total}...",
@@ -1297,11 +1276,7 @@
                     "group_placeholder": "选择分组"
                 },
                 "logging": {
-                    "header": "日志",
-                    "max_file_size": "日志文件最大大小 (MB)",
-                    "max_file_size_description": "会话日志文件达到该大小后自动轮转（1-100 MB）。",
-                    "retention_days": "日志保留时长 (天)",
-                    "retention_days_description": "超过该时长的日志文件会在启动时删除（1-90 天）。"
+                    "header": "日志"
                 },
                 "automation": {
                     "auto_change_status": "自动化状态切换",

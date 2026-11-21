@@ -984,23 +984,6 @@
                 "table_unique_avatars": "使用模型數"
             }
         },
-        "logs": {
-            "header": "日誌檢視器",
-            "session": "會話",
-            "refresh": "重新整理",
-            "follow": "跟隨新日誌",
-            "search_placeholder": "搜尋訊息...",
-            "all": "全部",
-            "level": "等級",
-            "source_ui": "使用者操作",
-            "action_click": "點擊",
-            "action_dialog": "對話框",
-            "action_navigate": "跳轉",
-            "source": "來源",
-            "empty": "沒有符合目前篩選條件的日誌。",
-            "load_error": "日誌檔案載入失敗。",
-            "entries_count": "{count} 條"
-        },
         "tools": {
             "header": "工具",
             "group": {
@@ -1068,10 +1051,6 @@
                 "info_completion_hint": "準備好掃描 {count} 個目標。",
                 "info_completion_start": "開始擷取",
                 "info_completion_again": "再次擷取",
-                "log_viewer": "日誌檢視器",
-                "log_viewer_description": "按等級、來源與關鍵字篩選瀏覽應用會話日誌。",
-                "open_log_folder": "開啟日誌目錄",
-                "open_log_folder_description": "開啟儲存應用會話日誌檔案的目錄。",
                 "info_completion_cancel": "取消",
                 "info_completion_close": "關閉",
                 "info_completion_progress": "正在掃描 {current} / {total}...",
@@ -1296,11 +1275,7 @@
                     "group_placeholder": "選擇群組"
                 },
                 "logging": {
-                    "header": "日誌",
-                    "max_file_size": "日誌檔案最大大小 (MB)",
-                    "max_file_size_description": "會話日誌檔案達到該大小後自動輪轉（1-100 MB）。",
-                    "retention_days": "日誌保留時長 (天)",
-                    "retention_days_description": "超過該時長的日誌檔案會在啟動時刪除（1-90 天）。"
+                    "header": "日誌"
                 },
                 "automation": {
                     "auto_change_status": "自動狀態與邀請",

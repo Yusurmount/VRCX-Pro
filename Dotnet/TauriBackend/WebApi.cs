@@ -43,7 +43,7 @@ public class WebApi
         }
         catch (Exception e)
         {
-            FileLog.Error("WebApi", $"Failed to save cookies: {e.Message}");
+            Console.Error.WriteLine($"[WebApi] Failed to save cookies: {e.Message}");
         }
     }
 
@@ -100,7 +100,7 @@ public class WebApi
         catch (UriFormatException)
         {
             Program.StorageSet("VRCX_ProxyServer", string.Empty);
-            FileLog.Error("WebApi", "The proxy server URI you used is invalid.");
+            Console.Error.WriteLine("[WebApi] The proxy server URI you used is invalid.");
         }
     }
 
@@ -138,7 +138,7 @@ public class WebApi
         }
         catch (Exception e)
         {
-            FileLog.Error("WebApi", $"Failed to load cookies: {e.Message}");
+            Console.Error.WriteLine($"[WebApi] Failed to load cookies: {e.Message}");
         }
     }
 
@@ -204,7 +204,7 @@ public class WebApi
         }
         catch (Exception e)
         {
-            FileLog.Error("WebApi", $"Failed to save cookies: {e.Message}");
+            Console.Error.WriteLine($"[WebApi] Failed to save cookies: {e.Message}");
         }
     }
 
@@ -227,7 +227,7 @@ public class WebApi
         }
         catch (Exception e)
         {
-            FileLog.Error("WebApi", $"Failed to set cookies: {e.Message}");
+            Console.Error.WriteLine($"[WebApi] Failed to set cookies: {e.Message}");
         }
 
         _cookieDirty = true; // force cookies to be saved for lastUserLoggedIn
@@ -454,7 +454,7 @@ public class WebApi
         catch (HttpRequestException httpException)
         {
             if (httpException.InnerException != null)
-                FileLog.Error("WebApi", $"{httpException.Message} | {httpException.InnerException}");
+                Console.Error.WriteLine($"[WebApi] {httpException.Message} | {httpException.InnerException}");
 
             // Try to get status code if available
             var statusCode = httpException.StatusCode.HasValue ? (int)httpException.StatusCode.Value : -1;
@@ -467,7 +467,7 @@ public class WebApi
         catch (Exception e)
         {
             if (e.InnerException != null)
-                FileLog.Error("WebApi", $"{e.Message} | {e.InnerException}");
+                Console.Error.WriteLine($"[WebApi] {e.Message} | {e.InnerException}");
 
             return new Tuple<int, string>(
                 -1,

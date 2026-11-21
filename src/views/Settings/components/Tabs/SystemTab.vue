@@ -123,46 +123,6 @@
             </SettingsItem>
         </SettingsGroup>
 
-        <SettingsGroup :title="t('view.settings.general.logging.header')">
-            <SettingsItem
-                :label="t('view.settings.general.logging.max_file_size')"
-                :description="t('view.settings.general.logging.max_file_size_description')">
-                <NumberField
-                    :model-value="logMaxFileSizeMb"
-                    :min="1"
-                    :max="100"
-                    :step="1"
-                    :format-options="{ maximumFractionDigits: 0 }"
-                    class="w-32"
-                    @update:modelValue="setLogMaxFileSizeMb">
-                    <NumberFieldContent>
-                        <NumberFieldDecrement />
-                        <NumberFieldInput />
-                        <NumberFieldIncrement />
-                    </NumberFieldContent>
-                </NumberField>
-            </SettingsItem>
-
-            <SettingsItem
-                :label="t('view.settings.general.logging.retention_days')"
-                :description="t('view.settings.general.logging.retention_days_description')">
-                <NumberField
-                    :model-value="logRetentionDays"
-                    :min="1"
-                    :max="90"
-                    :step="1"
-                    :format-options="{ maximumFractionDigits: 0 }"
-                    class="w-32"
-                    @update:modelValue="setLogRetentionDays">
-                    <NumberFieldContent>
-                        <NumberFieldDecrement />
-                        <NumberFieldInput />
-                        <NumberFieldIncrement />
-                    </NumberFieldContent>
-                </NumberField>
-            </SettingsItem>
-        </SettingsGroup>
-
         <SettingsGroup :title="t('view.settings.general.legal_notice.header')">
             <div class="flex flex-col gap-2 text-sm text-muted-foreground mb-2">
                 <p class="m-0">
@@ -202,13 +162,6 @@
     import { useI18n } from 'vue-i18n';
 
     import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-    import {
-        NumberField,
-        NumberFieldContent,
-        NumberFieldDecrement,
-        NumberFieldIncrement,
-        NumberFieldInput
-    } from '@/components/ui/number-field';
     import { useGeneralSettingsStore, useModalStore, useVrcxStore, useVRCXUpdaterStore } from '@/stores';
     import { links } from '@/shared/constants';
     import { openExternalLink } from '@/shared/utils';
@@ -228,9 +181,7 @@
         isStartAsMinimizedState,
         isCloseToTray,
         disableGpuAcceleration,
-        disableVrOverlayGpuAcceleration,
-        logMaxFileSizeMb,
-        logRetentionDays
+        disableVrOverlayGpuAcceleration
     } = storeToRefs(generalSettingsStore);
 
     const {
@@ -239,9 +190,7 @@
         setIsCloseToTray,
         setDisableGpuAcceleration,
         setDisableVrOverlayGpuAcceleration,
-        promptProxySettings,
-        setLogMaxFileSizeMb,
-        setLogRetentionDays
+        promptProxySettings
     } = generalSettingsStore;
 
     const { appVersion, autoUpdateVRCX, latestAppVersion, noUpdater } = storeToRefs(vrcxUpdaterStore);
