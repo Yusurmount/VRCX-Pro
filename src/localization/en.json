@@ -252,6 +252,18 @@
             "login": "Login",
             "register": "Register",
             "forgotPassword": "Forgot Password?",
+            "reset_password": {
+                "title": "Reset Password",
+                "description": "Enter your account email to receive a password reset link.",
+                "email": "Email",
+                "send": "Send"
+            },
+            "qr": {
+                "button": "Sign in with QR Code",
+                "hint": "Scan with the VRChat mobile app",
+                "cancel": "Cancel",
+                "failed": "QR login failed."
+            },
             "updater": "Updater",
             "proxy_settings": "Proxy Settings",
             "settings": "Settings",
@@ -430,6 +442,9 @@
             },
             "group": {
                 "header": "Group"
+            },
+            "marketplace": {
+                "header": "Marketplace"
             }
         },
         "favorite": {
@@ -992,7 +1007,11 @@
             "group": {
                 "header": "Group",
                 "calendar": "Calendar",
-                "calendar_description": "Group Events Calendar"
+                "calendar_description": "Group Events Calendar",
+                "blocked_groups": "Blocked Groups",
+                "blocked_groups_description": "View and unblock groups you have blocked",
+                "group_invites": "Group Invites",
+                "group_invites_description": "Accept, decline or block pending group invites"
             },
             "user": {
                 "discord_names_description": "Find the Discord usernames of your VRChat friends",
@@ -1049,7 +1068,7 @@
                 "info_completion_description": "Scan and fetch the latest profiles for all friends and tracked users, saving new or updated bios and status to the database.",
                 "info_completion_hint": "Ready to scan {count} targets.",
                 "info_completion_start": "Start Sync",
-                                "info_completion_again": "Sync Again",
+                "info_completion_again": "Sync Again",
                 "log_viewer": "Log Viewer",
                 "log_viewer_description": "Browse the application session logs with level, source and text filters.",
                 "open_log_folder": "Open Log Folder",
@@ -1065,7 +1084,11 @@
             "other": {
                 "header": "Other",
                 "edit_invite_message": "Edit Invite Messages",
-                "edit_invite_message_description": "Edit invite and invite response messages"
+                "edit_invite_message_description": "Edit invite and invite response messages",
+                "moderation_reports": "My Reports",
+                "moderation_reports_description": "View and delete moderation reports you have submitted",
+                "purchase_history": "Purchase History",
+                "purchase_history_description": "View your purchases and VRChat Credits transactions"
             },
             "database_page": {
                 "overview_header": "Database Overview",
@@ -1102,6 +1125,19 @@
                 "optimizing": "Optimizing...",
                 "optimize_success": "Database optimized.",
                 "optimize_error": "Optimize failed: {error}"
+            },
+            "marketplace": {
+                "header": "Marketplace",
+                "vrchat_store": "VRChat Store",
+                "vrchat_store_description": "Browse and buy items from the VRChat store",
+                "search_placeholder": "Search store",
+                "refresh_tooltip": "Refresh store",
+                "free": "Free",
+                "vrc_plus_price": "{price} with VRC+",
+                "credits": "{credits}V",
+                "buy": "Buy",
+                "owned": "Owned",
+                "days_left": "{days}d left"
             }
         },
         "profile": {
@@ -1262,9 +1298,10 @@
                 },
                 "logging": {
                     "header": "Logging",
-                    "resource_load": "Log Udon String/Image Load",
-                    "auto_login_delay": "Auto-Login Delay",
-                    "auto_login_delay_button": "Set Delay Seconds"
+                    "max_file_size": "Max log file size (MB)",
+                    "max_file_size_description": "A session log file rotates once it reaches this size (1-100 MB).",
+                    "retention_days": "Keep logs for (days)",
+                    "retention_days_description": "Log files older than this are deleted on startup (1-90 days)."
                 },
                 "automation": {
                     "auto_change_status": "Auto Status & Invites",
@@ -1290,13 +1327,6 @@
                     "auto_accept_invite_groups": "Only accept from",
                     "auto_accept_invite_groups_placeholder": "Choose Groups",
                     "auto_invite_request_accept_off": "Off"
-                },
-                "logging": {
-                    "header": "Logging",
-                    "max_file_size": "Max log file size (MB)",
-                    "max_file_size_description": "A session log file rotates once it reaches this size (1-100 MB).",
-                    "retention_days": "Keep logs for (days)",
-                    "retention_days_description": "Log files older than this are deleted on startup (1-90 days)."
                 },
                 "legal_notice": {
                     "header": "Legal Notice",
@@ -1365,7 +1395,9 @@
                     "vrc_profile_backgrounds_opacity": "Profile Background Opacity",
                     "vrc_profile_cosmetics": "Profile Cosmetics",
                     "cosmetics_description": "Shows icon frame and profile effects",
-                    "show_cosmetics": "Show Cosmetics"
+                    "show_cosmetics": "Show Cosmetics",
+                    "closed_instances": "Show Closed Instances",
+                    "closed_instances_description": "Show instances that have already been closed in world dialogs"
                 },
                 "display": {
                     "header": "Display"
@@ -1488,6 +1520,15 @@
                         "use_memo_nicknames": "Use Memo Nicknames for TTS",
                         "play": "Play",
                         "tts_test_placeholder": "Play Test TTS"
+                    },
+                    "inventory_notifications": {
+                        "header": "Inventory & Store",
+                        "inventory_bundle_notifications": "Unredeemed Bundles",
+                        "inventory_bundle_notifications_description": "Notify when a bundle in your inventory is ready to redeem.",
+                        "free_store_item_notifications": "Free Store Items",
+                        "free_store_item_notifications_description": "Notify when a new free item is available in the store.",
+                        "queue_ready_alarm": "Queue Ready Alarm",
+                        "queue_ready_alarm_description": "Play a chime and flash the window when a queued instance is ready."
                     }
                 },
                 "custom_rules": {
@@ -2135,6 +2176,7 @@
                 "vrchat_team": "VRChat Team",
                 "age_verified": "Age Verified",
                 "trust_level": "Trust Level",
+                "account_standing": "Account Standing",
                 "mutual_friends": "Mutual Friends",
                 "open_in_discord": "Open in Discord",
                 "discord": "Discord"
@@ -2178,6 +2220,7 @@
                 "edit_bio": "Bio",
                 "edit_pronouns": "Pronouns",
                 "report_hacking": "Report For Hacking",
+                "report_user": "Report User",
                 "unfriend": "Unfriend",
                 "unfriend_success_msg": "Unfriended",
                 "logout": "Logout",
@@ -2228,6 +2271,7 @@
                 "friended": "Friended",
                 "unfriended": "Unfriended",
                 "avatar_cloning": "Avatar Cloning",
+                "reduced_profile_animations": "Reduced Profile Animations",
                 "booping": "Booping",
                 "avatar_cloning_allow": "Enabled",
                 "avatar_cloning_deny": "Disabled",
@@ -2252,7 +2296,17 @@
                 "bio_diff_toggle": "Toggle bio diff",
                 "bio_history_open": "Show bio history",
                 "instance_closed": "Instance Closed",
-                "instance_announcement_tooltip": "Send Instance Announcement"
+                "instance_announcement_tooltip": "Send Instance Announcement",
+                "instance_languages": "Languages:",
+                "instance_creation_language": "Instance creation language",
+                "instance_calendar_link_tooltip": "Link calendar event",
+                "instance_calendar_event": "Calendar event",
+                "rename_instance": "Rename instance",
+                "instance_hype_train": "Hype Train",
+                "instance_hype_train_gifts": "Gifts:",
+                "instance_hype_train_contributors": "Contributors:",
+                "instance_hype_train_time_remaining": "Time remaining:",
+                "instance_hype_train_started": "Started:"
             },
             "groups": {
                 "header": "Groups",
@@ -2303,7 +2357,8 @@
                 "all": "All",
                 "public": "Public",
                 "private": "Private",
-                "group_by": "Group by:"
+                "group_by": "Group by:",
+                "purchased": "Purchased"
             },
             "json": {
                 "header": "JSON"
@@ -2471,6 +2526,9 @@
             },
             "json": {
                 "header": "JSON"
+            },
+            "store": {
+                "header": "Store"
             }
         },
         "avatar": {
@@ -2548,7 +2606,10 @@
                 "gallery": "Gallery",
                 "gallery_move_left": "Move Left",
                 "gallery_move_right": "Move Right",
-                "gallery_delete": "Delete Image"
+                "gallery_delete": "Delete Image",
+                "copy_name": "Copy Name",
+                "purchase_confirm": "Purchase {name} for {price} VRC Credits? VRC Credits are purchased with real money and this purchase cannot be reversed.",
+                "purchase_success": "Purchase successful"
             },
             "json": {
                 "header": "JSON"
@@ -2689,6 +2750,9 @@
                 "subscribed": "Subscribed",
                 "unsubscribed": "Unsubscribed"
             },
+            "gallery": {
+                "header": "Photos"
+            },
             "actions": {
                 "represent_tooltip": "Set Representing",
                 "unrepresent_tooltip": "Stop Representing",
@@ -2800,11 +2864,11 @@
                 "confirm_title": "Transfer Group Ownership",
                 "confirm_description": "Send a request to transfer ownership of {groupName} to {displayName}?"
             },
-            "gallery": {
-                "header": "Photos"
-            },
             "json": {
                 "header": "JSON"
+            },
+            "store": {
+                "header": "Store"
             }
         },
         "favorite": {
@@ -3463,6 +3527,38 @@
             "sending": "Sending...",
             "send": "Send Announcement"
         },
+        "moderation_report": {
+            "header": "Report",
+            "category": "Category",
+            "reason": "Reason",
+            "description": "Description",
+            "description_placeholder": "Describe what happened (optional)",
+            "no_options": "No report options are available for this content.",
+            "cancel": "Cancel",
+            "submit": "Submit Report",
+            "success": "Report submitted"
+        },
+        "moderation_reports": {
+            "header": "My Reports",
+            "filter_type": "Type",
+            "all": "All",
+            "load_more": "Load More",
+            "delete_confirm": "Delete this report?"
+        },
+        "group_invites": {
+            "header": "Group Invites",
+            "invited": "Invited",
+            "requested": "Requested",
+            "cancel_request": "Cancel join request",
+            "accept": "Accept",
+            "decline": "Decline",
+            "block": "Block",
+            "accepted": "Joined group"
+        },
+        "blocked_groups": {
+            "header": "Blocked Groups",
+            "unblock": "Unblock"
+        },
         "group_roles": {
             "header": "Manage Group Roles",
             "view_header": "Group Roles",
@@ -3477,6 +3573,8 @@
             "added_on_join_description": "Automatically given to new members",
             "requires_two_factor": "Requires 2FA",
             "requires_two_factor_description": "Members need two-factor authentication enabled to use this role",
+            "requires_purchase": "Requires Purchase",
+            "requires_purchase_description": "Members must purchase a group subscription to get this role",
             "permissions": "Permissions",
             "management_permissions": "Management Permissions",
             "default_role": "Default Role",
@@ -3492,6 +3590,44 @@
             "save_failed": "Failed to save role",
             "deleted": "Role deleted",
             "delete_failed": "Failed to delete role"
+        },
+        "purchase_history": {
+            "header": "Purchase History",
+            "filter_type": "Type",
+            "all": "All",
+            "gift": "Gift",
+            "inactive": "Inactive",
+            "seller": "Seller",
+            "free": "Free",
+            "ends": "Ends",
+            "purchases": "Purchases",
+            "transactions": "Transactions",
+            "from": "From",
+            "balance": "Balance"
+        },
+        "free_store_item_dialog": {
+            "header": "Free Store Items",
+            "description": "These free items are available in the VRChat store.",
+            "dont_show_again": "Don't show this again",
+            "close": "Close",
+            "claim": "Claim All",
+            "claim_success": "Claimed {count} free item(s)"
+        },
+        "inventory_bundle_dialog": {
+            "header": "New Inventory Bundles",
+            "description": "You have unopened bundles in your inventory.",
+            "dont_show_again": "Don't show this again",
+            "close": "Close",
+            "consume": "Consume",
+            "consume_success": "Bundle consumed"
+        },
+        "instance_calendar_link": {
+            "header": "Link Calendar Event",
+            "no_events": "No linkable calendar events found for this group.",
+            "event": "Event",
+            "remove": "Remove Link",
+            "saving": "Saving...",
+            "assign": "Link Event"
         }
     },
     "confirm": {
@@ -3519,6 +3655,8 @@
         "delete_post": "Are you sure you want to delete this post?",
         "block_group": "Are you sure you want to block this group?",
         "unblock_group": "Are you sure you want to unblock this group?",
+        "delete_gallery": "Are you sure you want to delete the gallery {name} and all of its images?",
+        "delete_gallery_image": "Are you sure you want to delete this image?",
         "leave_group": "Are you sure you want to leave this group?",
         "disable_gamelog": "Continue? Disable GameLog",
         "restore_backup": "Continue? Restore Backup",
@@ -3732,6 +3870,10 @@
             "search_limit_returns_warning": "Too large values can freeze the app.",
             "cancel": "Cancel",
             "save": "Save"
+        },
+        "rename_instance": {
+            "header": "Rename Instance",
+            "description": "Enter a new name for this instance. Leave empty to reset."
         }
     },
     "message": {
@@ -3743,6 +3885,7 @@
             "email_2fa_no_credentials": "Cannot send 2FA email without saved credentials. Please login again.",
             "incorrect_primary_password": "Incorrect primary password",
             "saved_credentials_invalid": "Saved credentials are no longer valid.",
+            "check_your_email": "Check your email for a verification code.",
             "account_removed": "Account removed.",
             "auto_login_success": "Automatically logged in.",
             "auto_login_failed": "Failed to login automatically.",
@@ -3773,7 +3916,10 @@
             "removed_form_queue": "Removed instance {worldName} from queue",
             "not_allowed": "You're not allowed to access this instance",
             "create_failed": "Failed to create instance",
-            "announcement_sent": "Instance announcement sent"
+            "announcement_sent": "Instance announcement sent",
+            "renamed": "Instance renamed",
+            "calendar_linked": "Calendar event linked",
+            "calendar_unlinked": "Calendar event unlinked"
         },
         "avatar": {
             "selected": "Avatar changed",

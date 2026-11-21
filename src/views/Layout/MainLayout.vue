@@ -91,6 +91,9 @@
         <PrimaryPasswordDialog></PrimaryPasswordDialog>
 
         <SendBoopDialog></SendBoopDialog>
+        <ModerationReportDialog></ModerationReportDialog>
+        <FreeStoreItemDialog></FreeStoreItemDialog>
+        <InventoryBundleDialog></InventoryBundleDialog>
 
         <AutoFollowDialog v-model:open="isAutoFollowDialogOpen"></AutoFollowDialog>
 
@@ -122,7 +125,13 @@
     const ChooseFavoriteGroupDialog = defineAsyncComponent(
         () => import('../../components/dialogs/ChooseFavoriteGroupDialog.vue')
     );
+    const FreeStoreItemDialog = defineAsyncComponent(
+        () => import('../../components/dialogs/FreeStoreItemDialog.vue')
+    );
     const FriendImportDialog = defineAsyncComponent(() => import('../Favorites/dialogs/FriendImportDialog.vue'));
+    const InventoryBundleDialog = defineAsyncComponent(
+        () => import('../../components/dialogs/InventoryBundleDialog.vue')
+    );
     const FullscreenImagePreview = defineAsyncComponent(() => import('../../components/FullscreenImagePreview.vue'));
     const GlobalToolsDialogs = defineAsyncComponent(() => import('../Tools/components/GlobalToolsDialogs.vue'));
     const GroupEditDialog = defineAsyncComponent(
@@ -135,6 +144,9 @@
     const LaunchDialog = defineAsyncComponent(() => import('../../components/dialogs/LaunchDialog.vue'));
     const LaunchOptionsDialog = defineAsyncComponent(() => import('../Settings/dialogs/LaunchOptionsDialog.vue'));
     import MainDialogContainer from '../../components/dialogs/MainDialogContainer.vue';
+    const ModerationReportDialog = defineAsyncComponent(
+        () => import('../../components/dialogs/ModerationReportDialog.vue')
+    );
     import GlobalNotificationBanner from '../../components/GlobalNotificationBanner.vue';
     import NavMenu from '../../components/nav-menu/NavMenu.vue';
     const PrimaryPasswordDialog = defineAsyncComponent(() => import('../Settings/dialogs/PrimaryPasswordDialog.vue'));

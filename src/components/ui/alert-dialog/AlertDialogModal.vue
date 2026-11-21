@@ -11,6 +11,7 @@
     } from '@/components/ui/alert-dialog';
     import { storeToRefs } from 'pinia';
     import { useModalStore } from '@/stores';
+    import { Checkbox } from '@/components/ui/checkbox';
     import { nextTick, ref, watch } from 'vue';
 
     const modalStore = useModalStore();
@@ -23,7 +24,9 @@
         alertOkText,
         alertCancelText,
         alertDismissible,
-        alertDestructive
+        alertDestructive,
+        alertCheckboxLabel,
+        alertChecked
     } = storeToRefs(modalStore);
 
     const actionRef = ref(null);
@@ -73,6 +76,13 @@
                     {{ alertDescription }}
                 </AlertDialogDescription>
             </AlertDialogHeader>
+
+            <label
+                v-if="alertCheckboxLabel"
+                class="flex items-center gap-2 text-sm">
+                <Checkbox v-model="alertChecked" />
+                <span>{{ alertCheckboxLabel }}</span>
+            </label>
 
             <AlertDialogFooter>
                 <AlertDialogCancel v-if="alertMode === 'confirm'" @click="modalStore.handleCancel">

@@ -427,6 +427,21 @@
                                         style="text-overflow: ellipsis; text-wrap: auto"
                                         v-text="listing.description"></span>
                                 </div>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    class="flex-none ml-2"
+                                    :disabled="
+                                        isListingOwned(listing) ||
+                                        !canPurchaseListing(listing)
+                                    "
+                                    @click="purchaseListing(listing)">
+                                    {{
+                                        isListingOwned(listing)
+                                            ? t('view.tools.marketplace.owned')
+                                            : t('view.tools.marketplace.buy')
+                                    }}
+                                </Button>
                             </div>
                             <div
                                 class="h-full min-h-0 overflow-y-auto flex flex-wrap content-start items-start rounded-xl bg-(--profile-card) p-3"
@@ -596,6 +611,14 @@
                                                 </Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent>
+                                                <DropdownMenuItem
+                                                    @click="
+                                                        copyToClipboard(
+                                                            avatarDialog.ref.name
+                                                        )
+                                                    ">
+                                                    {{ t('dialog.avatar.info.copy_name') }}
+                                                </DropdownMenuItem>
                                                 <DropdownMenuItem @click="copyAvatarId(avatarDialog.id)">
                                                     {{ t('dialog.avatar.info.copy_id') }}
                                                 </DropdownMenuItem>
@@ -778,7 +801,7 @@
         DropdownMenuTrigger
     } from '../../ui/dropdown-menu';
     import { Badge } from '../../ui/badge';
-    import { avatarRequest, miscRequest } from '../../../api';
+    import { avatarRequest, marketplaceRequest, miscRequest } from '../../../api';
     import { database } from '../../../services/database';
     import { formatJsonVars } from '../../../shared/utils/base/ui';
     import { handleImageUploadInput, resizeImageToFitLimits } from '../../../coordinators/imageUploadCoordinator';
@@ -802,7 +825,15 @@
     import { AppDebug } from '@/services/appConfig';
 
     const { sortUserDialogAvatars } = useUserStore();
-    const { userDialog, currentUser } = storeToRefs(useUserStore());
+    const userStore = useUserStore();
+    const {
+        userDialog,
+        currentUser,
+        currentUserCredits,
+        ownedListingIds,
+        ownedProductIds
+    } = storeToRefs(userStore);
+    const { getAllProductPurchases } = userStore;
     const avatarStore = useAvatarStore();
     const { cachedAvatarModerations, cachedAvatars } = avatarStore;
     const { avatarDialog } = storeToRefs(avatarStore);
@@ -1017,6 +1048,58 @@
     /**
      *
      */
+    /**
+     * @param {object} listing
+     * @returns {boolean}
+     */
+    function isListingOwned(listing) {
+        const listingId = listing.listingId ?? listing.id;
+        return (
+            ownedListingIds.value.has(listingId) ||
+            ownedProductIds.value.has(avatarDialog.value.ref.productId)
+        );
+    }
+
+    /**
+     * @param {object} listing
+     * @returns {boolean}
+     */
+    function canPurchaseListing(listing) {
+        return (
+            currentUserCredits.value !== null &&
+            currentUserCredits.value >= listing.priceTokens
+        );
+    }
+
+    /**
+     * @param {object} listing
+     */
+    async function purchaseListing(listing) {
+        const listingId = listing.listingId ?? listing.id;
+        const { ok } = await modalStore.confirm({
+            title: t('confirm.title'),
+            description: t('dialog.avatar.info.purchase_confirm', {
+                name: listing.displayName,
+                price: commaNumber(listing.priceTokens)
+            })
+        });
+        if (!ok) {
+            return;
+        }
+        try {
+            await marketplaceRequest.purchaseListing({
+                listingId,
+                totalPrice: listing.priceTokens,
+                quantity: 1
+            });
+            toast.success(t('dialog.avatar.info.purchase_success'));
+        } catch (error) {
+            console.error('Failed to purchase listing', error);
+        } finally {
+            getAllProductPurchases();
+        }
+    }
+
     function handleDialogOpen() {
         setAvatarTagsDialog.value.visible = false;
         avatarDialog.value.timeSpent = 0;

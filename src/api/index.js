@@ -16,7 +16,9 @@ import imageRequest from './image';
 import instanceRequest from './instance';
 import inventoryRequest from './inventory';
 import inviteMessagesRequest from './inviteMessages';
+import marketplaceRequest from './marketplace';
 import miscRequest from './misc';
+import moderationReportRequest from './moderationReport';
 import notificationRequest from './notification';
 import playerModerationRequest from './playerModeration';
 import propRequest from './prop';
@@ -41,13 +43,15 @@ window.request = {
     vrcPlusImageRequest,
     inviteMessagesRequest,
     miscRequest,
+    moderationReportRequest,
     authRequest,
     groupRequest,
     cosmeticsRequest,
     inventoryRequest,
     propRequest,
     imageRequest,
-    queryRequest
+    queryRequest,
+    marketplaceRequest
 };
 
 export {
@@ -65,11 +69,13 @@ export {
     vrcPlusImageRequest,
     inviteMessagesRequest,
     miscRequest,
+    moderationReportRequest,
     authRequest,
     groupRequest,
     cosmeticsRequest,
     inventoryRequest,
     propRequest,
     imageRequest,
-    queryRequest
+    queryRequest,
+    marketplaceRequest
 };

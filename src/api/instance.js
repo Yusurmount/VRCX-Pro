@@ -23,6 +23,25 @@ const instanceReq = {
     },
 
     /**
+     * @param {object} params
+     * @returns {Promise<{json: any, params: object, ref: any}>}
+     */
+    updateInstance(params) {
+        const instanceStore = useInstanceStore();
+        const { location, ...body } = params;
+        return request(`instances/${location}`, {
+            method: 'PUT',
+            params: body
+        }).then((json) => {
+            return {
+                json,
+                params,
+                ref: instanceStore.applyInstance(json)
+            };
+        });
+    },
+
+    /**
      * @type {import('../types/api/instance').CreateInstance}
      */
     createInstance(params) {
@@ -61,6 +80,19 @@ const instanceReq = {
                 params
             };
             return args;
+        });
+    },
+
+    /**
+     * @returns {Promise<{json: any}>}
+     */
+    getInstanceOptions() {
+        return request('instanceOptions', {
+            method: 'GET'
+        }).then((json) => {
+            return {
+                json
+            };
         });
     },
 

@@ -443,6 +443,62 @@ describe('useAuthStore login failure toast policy', () => {
         expect(mocks.toast.warning).not.toHaveBeenCalled();
     });
 
+    test('shows check-your-email toast when the login challenge asks for email verification', async () => {
+        const store = await createAuthStore();
+        store.loginForm.username = 'tester@example.com';
+        store.loginForm.password = 'password';
+
+        await failManualLogin(store, makeAuthError('Check your email', 401));
+
+        expect(mocks.toast.error).toHaveBeenCalledWith(
+            'message.auth.check_your_email'
+        );
+    });
+
+    test('password-less saved session reuses cookies instead of password auth', async () => {
+        const store = await createAuthStore();
+        const savedUser = {
+            user: { id: 'usr_saved', displayName: 'Saved User' },
+            loginParams: {
+                username: 'saved@example.com',
+                password: '',
+                endpoint: '',
+                websocket: ''
+            }
+        };
+        mocks.getCurrentUser.mockResolvedValueOnce({ id: 'usr_saved' });
+
+        await store.relogin(savedUser);
+
+        expect(mocks.getCurrentUser).toHaveBeenCalledTimes(1);
+        expect(mocks.request).not.toHaveBeenCalled();
+    });
+
+    test('password-less saved session removes the account when the session expired', async () => {
+        const store = await createAuthStore();
+        const savedUser = {
+            user: { id: 'usr_saved', displayName: 'Saved User' },
+            loginParams: {
+                username: 'saved@example.com',
+                password: '',
+                endpoint: '',
+                websocket: ''
+            }
+        };
+        mocks.getCurrentUser.mockRejectedValueOnce(makeAuthError('Unauthorized', 401));
+
+        await store.relogin(savedUser).catch(() => {});
+        await flushPromises();
+
+        expect(mocks.toast.error).toHaveBeenCalledWith(
+            'message.auth.saved_credentials_invalid'
+        );
+        expect(mocks.configRepository.setString).toHaveBeenCalledWith(
+            'savedCredentials',
+            expect.any(String)
+        );
+    });
+
     test('dismisses the sticky warning when credentials change before the next submit', async () => {
         const store = await createAuthStore();
         store.loginForm.username = 'tester@example.com';

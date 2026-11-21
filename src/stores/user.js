@@ -14,7 +14,12 @@ import {
     resolveUserPresence
 } from '../shared/utils';
 import { getAllUserMemos } from '../coordinators/memoCoordinator';
-import { cosmeticsRequest, queryRequest, userRequest } from '../api';
+import {
+    cosmeticsRequest,
+    marketplaceRequest,
+    queryRequest,
+    userRequest
+} from '../api';
 import { AppDebug } from '../services/appConfig';
 import { database } from '../services/database';
 import { runUpdateCurrentUserLocationFlow } from '../coordinators/locationCoordinator';
@@ -27,6 +32,7 @@ import { useModalStore } from './modal';
 import { syncFriendSearchIndex } from '../coordinators/searchIndexCoordinator';
 import { useUiStore } from './ui';
 import { watchState } from '../services/watchState';
+import { processBulk } from '../services/request';
 
 import * as workerTimers from 'worker-timers';
 
@@ -46,6 +52,7 @@ export const useUserStore = defineStore('User', () => {
             acceptedTOSVersion: 0,
             accountDeletionDate: null,
             accountDeletionLog: null,
+            accountStanding: '',
             activeFriends: [],
             ageVerificationStatus: '',
             ageVerified: false,
@@ -181,6 +188,11 @@ export const useUserStore = defineStore('User', () => {
 
     const currentUserCredits = ref(null);
 
+    const currentUserClientConfig = ref({
+        accessReduceDecorAnim: false,
+        configString: ''
+    });
+
     /**
      * @param {number|null} value
      */
@@ -227,6 +239,7 @@ export const useUserStore = defineStore('User', () => {
         },
         worlds: [],
         avatars: [],
+        licensedAvatars: [],
         isWorldsLoading: false,
         isFavoriteWorldsLoading: false,
         isAvatarsLoading: false,
@@ -350,6 +363,26 @@ export const useUserStore = defineStore('User', () => {
     const cachedIconFrames = shallowReactive(new Map());
     const cachedNameplateEffects = shallowReactive(new Map());
 
+    const cachedPurchases = ref(new Map());
+    const activePurchases = computed(() =>
+        Array.from(cachedPurchases.value.values()).filter(
+            (purchase) =>
+                purchase.purchaseActive &&
+                purchase.buyerId === currentUser.value.id
+        )
+    );
+    const ownedListingIds = computed(
+        () => new Set(activePurchases.value.map((purchase) => purchase.listingId))
+    );
+    const ownedProductIds = computed(
+        () =>
+            new Set(
+                activePurchases.value.flatMap((purchase) =>
+                    (purchase.products ?? []).map((product) => product.id)
+                )
+            )
+    );
+
     function addCachedUserDisplayNameEntry(displayName, userId) {
         if (!displayName || !userId) {
             return;
@@ -421,6 +454,27 @@ export const useUserStore = defineStore('User', () => {
         cachedUsers.clear();
         cachedProfiles.value.clear();
         cachedUserIdsByDisplayName.clear();
+        cachedPurchases.value.clear();
+    }
+
+    function setCachedPurchases(purchases) {
+        for (const purchase of purchases) {
+            cachedPurchases.value.set(purchase.purchaseId, purchase);
+        }
+    }
+
+    async function getAllProductPurchases() {
+        await processBulk({
+            fn: marketplaceRequest.getProductPurchases,
+            N: 0,
+            params: {
+                buyerId: currentUser.value.id,
+                order: 'desc',
+                sort: 'purchaseDate',
+                n: 50,
+                offset: 0
+            }
+        });
     }
 
     function rebuildCachedUserDisplayNameIndex() {
@@ -463,6 +517,8 @@ export const useUserStore = defineStore('User', () => {
         (isLoggedIn) => {
             if (isLoggedIn) {
                 getCosmetics();
+                getClientConfig();
+                getAllProductPurchases();
             } else {
                 currentTravelers.clear();
                 showUserDialogHistory.clear();
@@ -679,6 +735,21 @@ export const useUserStore = defineStore('User', () => {
             array.sort(compareByName);
         }
         D.avatars = array;
+    }
+
+    /**
+     * @param array
+     */
+    function sortUserDialogLicensedAvatars(array) {
+        const D = userDialog.value;
+        if (D.avatarSorting === 'update') {
+            array.sort(compareByUpdatedAt);
+        } else if (D.avatarSorting === 'createdAt') {
+            array.sort(compareByCreatedAt);
+        } else {
+            array.sort(compareByName);
+        }
+        D.licensedAvatars = array;
     }
 
     /**
@@ -954,6 +1025,29 @@ export const useUserStore = defineStore('User', () => {
     /**
      * @param {string} command
      */
+    async function toggleReducedProfileAnimations() {
+        const accessReduceDecorAnim =
+            !currentUserClientConfig.value.accessReduceDecorAnim;
+        if (
+            !(await confirmCurrentUserToggle(
+                t('dialog.user.info.reduced_profile_animations'),
+                accessReduceDecorAnim
+            ))
+        ) {
+            return;
+        }
+        const { json } = await userRequest.saveClientConfig({
+            accessReduceDecorAnim
+        });
+        currentUserClientConfig.value = json;
+    }
+
+    function getClientConfig() {
+        userRequest.getClientConfig().then(({ json }) => {
+            currentUserClientConfig.value = json;
+        });
+    }
+
     async function confirmCurrentUserToggle(command, isEnableAction) {
         const action = isEnableAction
             ? t('confirm.enable_action')
@@ -1067,6 +1161,12 @@ export const useUserStore = defineStore('User', () => {
         cachedProfileEffects,
         cachedIconFrames,
         cachedNameplateEffects,
+        cachedPurchases,
+        activePurchases,
+        ownedListingIds,
+        ownedProductIds,
+        setCachedPurchases,
+        getAllProductPurchases,
         applyUserLanguage,
         applyPresenceLocation,
         applyUserDialogLocation,
@@ -1077,6 +1177,7 @@ export const useUserStore = defineStore('User', () => {
         clearCachedUsers,
         rebuildCachedUserDisplayNameIndex,
         sortUserDialogAvatars,
+        sortUserDialogLicensedAvatars,
         initUserNotes,
         showSendBoopDialog,
         showEditProfileDialog,
@@ -1094,7 +1195,10 @@ export const useUserStore = defineStore('User', () => {
         toggleSharedConnectionsOptOut,
         toggleDiscordFriendsOptOut,
         toggleAllowBooping,
+        toggleReducedProfileAnimations,
         toggleAvatarCopying,
+        currentUserClientConfig,
+        getClientConfig,
         changePassword,
         changeContentFilterSettings,
         getCosmetics

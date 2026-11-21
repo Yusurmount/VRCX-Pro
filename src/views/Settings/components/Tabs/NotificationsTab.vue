@@ -35,6 +35,76 @@
             </SettingsItem>
         </SettingsGroup>
 
+        <SettingsGroup
+            :title="
+                t(
+                    'view.settings.notifications.notifications.inventory_notifications.header'
+                )
+            ">
+            <SettingsItem
+                :label="
+                    t(
+                        'view.settings.notifications.notifications.inventory_notifications.queue_ready_alarm'
+                    )
+                "
+                :description="
+                    t(
+                        'view.settings.notifications.notifications.inventory_notifications.queue_ready_alarm_description'
+                    )
+                ">
+                <Switch
+                    :model-value="queueReadyAlarm"
+                    :ariaLabel="
+                        t(
+                            'view.settings.notifications.notifications.inventory_notifications.queue_ready_alarm'
+                        )
+                    "
+                    @update:modelValue="setQueueReadyAlarm" />
+            </SettingsItem>
+
+            <SettingsItem
+                :label="
+                    t(
+                        'view.settings.notifications.notifications.inventory_notifications.inventory_bundle_notifications'
+                    )
+                "
+                :description="
+                    t(
+                        'view.settings.notifications.notifications.inventory_notifications.inventory_bundle_notifications_description'
+                    )
+                ">
+                <Switch
+                    :model-value="inventoryBundleNotifications"
+                    :ariaLabel="
+                        t(
+                            'view.settings.notifications.notifications.inventory_notifications.inventory_bundle_notifications'
+                        )
+                    "
+                    @update:modelValue="setInventoryBundleNotifications" />
+            </SettingsItem>
+
+            <SettingsItem
+                :label="
+                    t(
+                        'view.settings.notifications.notifications.inventory_notifications.free_store_item_notifications'
+                    )
+                "
+                :description="
+                    t(
+                        'view.settings.notifications.notifications.inventory_notifications.free_store_item_notifications_description'
+                    )
+                ">
+                <Switch
+                    :model-value="freeStoreItemNotifications"
+                    :ariaLabel="
+                        t(
+                            'view.settings.notifications.notifications.inventory_notifications.free_store_item_notifications'
+                        )
+                    "
+                    @update:modelValue="setFreeStoreItemNotifications" />
+            </SettingsItem>
+        </SettingsGroup>
+
         <SettingsGroup :title="t('view.settings.notifications.notifications.desktop_notifications.header')">
             <SettingsItem :label="t('view.settings.notifications.notifications.desktop_notifications.when_to_display')">
                 <ToggleGroup
@@ -310,13 +380,19 @@
         isTestTTSVisible,
         notificationTTSTest,
         TTSvoices,
-        notificationLayout
+        notificationLayout,
+        inventoryBundleNotifications,
+        queueReadyAlarm,
+        freeStoreItemNotifications
     } = storeToRefs(notificationsSettingsStore);
 
     const {
         setDesktopToast,
         setAfkDesktopToast,
         setNotificationTTSNickName,
+        setInventoryBundleNotifications,
+        setQueueReadyAlarm,
+        setFreeStoreItemNotifications,
         getTTSVoiceName,
         changeTTSVoice,
         saveNotificationTTS,

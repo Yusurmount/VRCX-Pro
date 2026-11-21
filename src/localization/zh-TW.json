@@ -252,6 +252,18 @@
             "login": "登入",
             "register": "註冊",
             "forgotPassword": "忘記密碼？",
+            "reset_password": {
+                "title": "重設密碼",
+                "description": "輸入帳號電子郵件以接收密碼重設連結。",
+                "email": "電子郵件",
+                "send": "傳送"
+            },
+            "qr": {
+                "button": "使用 QR 碼登入",
+                "hint": "使用 VRChat 手機應用程式掃描",
+                "cancel": "取消",
+                "failed": "QR 登入失敗。"
+            },
             "updater": "更新器",
             "loginSelected": "登入 {count} 個已選取的帳號",
             "proxy_settings": "代理設定",
@@ -430,6 +442,9 @@
             },
             "group": {
                 "header": "群組"
+            },
+            "marketplace": {
+                "header": "市場"
             }
         },
         "favorite": {
@@ -991,7 +1006,11 @@
             "group": {
                 "header": "群組",
                 "calendar": "行事曆",
-                "calendar_description": "群組活動行事曆"
+                "calendar_description": "群組活動行事曆",
+                "blocked_groups": "封鎖群組",
+                "blocked_groups_description": "檢視並解除封鎖你已封鎖的群組",
+                "group_invites": "群組邀請",
+                "group_invites_description": "接受、拒絕或封鎖待處理的群組邀請"
             },
             "user": {
                 "discord_names_description": "尋找你 VRChat 好友的 Discord 使用者名稱",
@@ -1048,7 +1067,7 @@
                 "info_completion_description": "掃描所有好友與追蹤非好友的資料，將新增或變更的簡介及狀態儲存到資料庫",
                 "info_completion_hint": "準備好掃描 {count} 個目標。",
                 "info_completion_start": "開始擷取",
-                                "info_completion_again": "再次擷取",
+                "info_completion_again": "再次擷取",
                 "log_viewer": "日誌檢視器",
                 "log_viewer_description": "按等級、來源與關鍵字篩選瀏覽應用會話日誌。",
                 "open_log_folder": "開啟日誌目錄",
@@ -1064,7 +1083,11 @@
             "other": {
                 "header": "其他",
                 "edit_invite_message": "編輯邀請訊息",
-                "edit_invite_message_description": "編輯邀請與回覆邀請的訊息"
+                "edit_invite_message_description": "編輯邀請與回覆邀請的訊息",
+                "moderation_reports": "我的檢舉",
+                "moderation_reports_description": "檢視並刪除你提交的檢舉",
+                "purchase_history": "購買記錄",
+                "purchase_history_description": "查看購買記錄與 VRChat 點數交易"
             },
             "database_page": {
                 "overview_header": "資料庫概覽",
@@ -1101,6 +1124,19 @@
                 "optimizing": "正在最佳化...",
                 "optimize_success": "資料庫最佳化完成。",
                 "optimize_error": "最佳化失敗：{error}"
+            },
+            "marketplace": {
+                "header": "市場",
+                "vrchat_store": "VRChat 商店",
+                "vrchat_store_description": "瀏覽並購買 VRChat 商店中的物品",
+                "search_placeholder": "搜尋商店",
+                "refresh_tooltip": "重新整理商店",
+                "free": "免費",
+                "vrc_plus_price": "{price}（VRC+ 優惠價）",
+                "credits": "{credits}V",
+                "buy": "購買",
+                "owned": "已擁有",
+                "days_left": "剩餘 {days} 天"
             }
         },
         "profile": {
@@ -1260,11 +1296,11 @@
                     "group_placeholder": "選擇群組"
                 },
                 "logging": {
-                    "header": "記錄",
-                    "resource_load": "記錄 Udon 字串/圖片載入",
-                    "empty_avatar": "記錄沒有名稱的動態影像",
-                    "auto_login_delay": "自動登入延遲",
-                    "auto_login_delay_button": "設定延遲秒數"
+                    "header": "日誌",
+                    "max_file_size": "日誌檔案最大大小 (MB)",
+                    "max_file_size_description": "會話日誌檔案達到該大小後自動輪轉（1-100 MB）。",
+                    "retention_days": "日誌保留時長 (天)",
+                    "retention_days_description": "超過該時長的日誌檔案會在啟動時刪除（1-90 天）。"
                 },
                 "automation": {
                     "auto_change_status": "自動狀態與邀請",
@@ -1290,13 +1326,6 @@
                     "auto_accept_invite_groups": "只接受來自以下群組",
                     "auto_accept_invite_groups_placeholder": "選擇群組",
                     "auto_invite_request_accept_off": "關閉"
-                },
-                "logging": {
-                    "header": "日誌",
-                    "max_file_size": "日誌檔案最大大小 (MB)",
-                    "max_file_size_description": "會話日誌檔案達到該大小後自動輪轉（1-100 MB）。",
-                    "retention_days": "日誌保留時長 (天)",
-                    "retention_days_description": "超過該時長的日誌檔案會在啟動時刪除（1-90 天）。"
                 },
                 "legal_notice": {
                     "header": "法律聲明",
@@ -1365,7 +1394,9 @@
                     "use_official_status_colors": "使用遊戲內的狀態顏色",
                     "use_official_status_colors_description": "符合遊戲內的狀態顏色。",
                     "toggle_pointer_on_hover": "懸停時強制顯示指標",
-                    "toggle_pointer_on_hover_description": "對可點擊元素始終顯示指標游標。"
+                    "toggle_pointer_on_hover_description": "對可點擊元素始終顯示指標游標。",
+                    "closed_instances": "顯示已關閉實例",
+                    "closed_instances_description": "在世界對話框中顯示已經關閉的實例"
                 },
                 "display": {
                     "header": "顯示"
@@ -1488,7 +1519,16 @@
                         "play": "播放",
                         "tts_test_placeholder": "測試文字轉語音"
                     },
-                    "busy_warning": "狀態設為勿擾時，通知將被停用。"
+                    "busy_warning": "狀態設為勿擾時，通知將被停用。",
+                    "inventory_notifications": {
+                        "header": "庫存與商店",
+                        "inventory_bundle_notifications": "未兌換禮包",
+                        "inventory_bundle_notifications_description": "當庫存中有可兌換的禮包時通知。",
+                        "free_store_item_notifications": "免費商店物品",
+                        "free_store_item_notifications_description": "當商店中有新的免費物品時通知。",
+                        "queue_ready_alarm": "佇列就緒提示音",
+                        "queue_ready_alarm_description": "排隊實例就緒時播放提示音並閃爍視窗。"
+                    }
                 },
                 "custom_rules": {
                     "header": "自訂通知規則",
@@ -2144,6 +2184,7 @@
                 "vrchat_team": "VRChat 團隊",
                 "age_verified": "年齡已驗證",
                 "trust_level": "信用等級",
+                "account_standing": "帳號狀態",
                 "mutual_friends": "共同好友",
                 "open_in_discord": "在 Discord 中開啟",
                 "discord": "Discord"
@@ -2187,6 +2228,7 @@
                 "edit_bio": "自我介紹",
                 "edit_pronouns": "代稱",
                 "report_hacking": "檢舉駭客行為",
+                "report_user": "檢舉使用者",
                 "unfriend": "解除好友",
                 "unfriend_success_msg": "已解除好友",
                 "logout": "登出",
@@ -2238,6 +2280,7 @@
                 "friended": "好友",
                 "unfriended": "解除好友",
                 "avatar_cloning": "角色複製",
+                "reduced_profile_animations": "減少個人檔案動畫",
                 "booping": "戳一戳功能",
                 "avatar_cloning_allow": "允許",
                 "avatar_cloning_deny": "不允許",
@@ -2262,7 +2305,17 @@
                 "bio_diff_toggle": "切換簡介比對",
                 "bio_history_open": "檢視簡介歷史",
                 "instance_closed": "房間已關閉",
-                "instance_announcement_tooltip": "傳送房間公告"
+                "instance_announcement_tooltip": "傳送房間公告",
+                "instance_languages": "語言：",
+                "instance_creation_language": "實例建立語言",
+                "instance_calendar_link_tooltip": "關聯日曆事件",
+                "instance_calendar_event": "日曆事件",
+                "rename_instance": "重新命名實例",
+                "instance_hype_train": "Hype Train",
+                "instance_hype_train_gifts": "禮物：",
+                "instance_hype_train_contributors": "貢獻者：",
+                "instance_hype_train_time_remaining": "剩餘時間：",
+                "instance_hype_train_started": "開始於："
             },
             "groups": {
                 "header": "群組",
@@ -2313,7 +2366,8 @@
                 "all": "所有",
                 "public": "公開",
                 "private": "私人",
-                "group_by": "組別:"
+                "group_by": "組別:",
+                "purchased": "已購買"
             },
             "json": {
                 "header": "原始資料"
@@ -2481,6 +2535,9 @@
             },
             "json": {
                 "header": "原始資料"
+            },
+            "store": {
+                "header": "商店"
             }
         },
         "avatar": {
@@ -2555,7 +2612,10 @@
                 "memo": "備註",
                 "memo_placeholder": "點擊新增備忘錄",
                 "listings": "列表",
-                "gallery": "相簿"
+                "gallery": "相簿",
+                "copy_name": "複製名稱",
+                "purchase_confirm": "以 {price} VRC 點數購買 {name}？VRC 點數需以真實貨幣購買，且此購買無法撤銷。",
+                "purchase_success": "購買成功"
             },
             "json": {
                 "header": "原始資料"
@@ -2577,6 +2637,9 @@
                 "hidden": "能見度：隱藏",
                 "subscribed": "已訂閱公告",
                 "unsubscribed": "未訂閱"
+            },
+            "gallery": {
+                "header": "畫廊"
             },
             "actions": {
                 "represent_tooltip": "顯示在個人檔案上",
@@ -2669,9 +2732,6 @@
                 "manager_notes": "管理備註:",
                 "search": "搜尋"
             },
-            "gallery": {
-                "header": "畫廊"
-            },
             "json": {
                 "header": "原始資料"
             },
@@ -2694,6 +2754,9 @@
                 },
                 "confirm_title": "轉讓群組所有權",
                 "confirm_description": "確定要傳送將 {groupName} 的所有權移轉給 {displayName} 的要求嗎？"
+            },
+            "store": {
+                "header": "商店"
             }
         },
         "favorite": {
@@ -3455,6 +3518,38 @@
             "sending": "傳送中...",
             "send": "傳送公告"
         },
+        "moderation_report": {
+            "header": "檢舉",
+            "category": "分類",
+            "reason": "理由",
+            "description": "描述",
+            "description_placeholder": "描述發生了什麼（選填）",
+            "no_options": "此內容沒有可用的檢舉選項。",
+            "cancel": "取消",
+            "submit": "提交檢舉",
+            "success": "檢舉已提交"
+        },
+        "moderation_reports": {
+            "header": "我的檢舉",
+            "filter_type": "類型",
+            "all": "全部",
+            "load_more": "載入更多",
+            "delete_confirm": "刪除此檢舉？"
+        },
+        "group_invites": {
+            "header": "群組邀請",
+            "invited": "受邀",
+            "requested": "已申請",
+            "cancel_request": "取消加入申請",
+            "accept": "接受",
+            "decline": "拒絕",
+            "block": "封鎖",
+            "accepted": "已加入群組"
+        },
+        "blocked_groups": {
+            "header": "已封鎖的群組",
+            "unblock": "解除封鎖"
+        },
         "group_roles": {
             "header": "管理群組角色",
             "view_header": "群組角色",
@@ -3469,6 +3564,8 @@
             "added_on_join_description": "新成員加入時自動獲得",
             "requires_two_factor": "需要兩步驟驗證",
             "requires_two_factor_description": "成員需要啟用兩步驟驗證才能使用此角色",
+            "requires_purchase": "需要購買",
+            "requires_purchase_description": "成員必須購買群組訂閱才能取得此身分組",
             "permissions": "權限",
             "management_permissions": "管理權限",
             "default_role": "預設角色",
@@ -3484,6 +3581,44 @@
             "save_failed": "儲存角色失敗",
             "deleted": "角色已刪除",
             "delete_failed": "刪除角色失敗"
+        },
+        "purchase_history": {
+            "header": "購買記錄",
+            "filter_type": "類型",
+            "all": "全部",
+            "gift": "禮物",
+            "inactive": "未啟用",
+            "seller": "賣家",
+            "free": "免費",
+            "ends": "結束",
+            "purchases": "購買項目",
+            "transactions": "交易",
+            "from": "來自",
+            "balance": "餘額"
+        },
+        "free_store_item_dialog": {
+            "header": "免費商店物品",
+            "description": "這些免費物品已在 VRChat 商店中提供。",
+            "dont_show_again": "不再顯示",
+            "close": "關閉",
+            "claim": "全部領取",
+            "claim_success": "已領取 {count} 個免費物品"
+        },
+        "inventory_bundle_dialog": {
+            "header": "新庫存禮包",
+            "description": "你的庫存中有未開啟的禮包。",
+            "dont_show_again": "不再顯示",
+            "close": "關閉",
+            "consume": "使用",
+            "consume_success": "禮包已使用"
+        },
+        "instance_calendar_link": {
+            "header": "關聯日曆事件",
+            "no_events": "找不到該群組可關聯的日曆事件。",
+            "event": "事件",
+            "remove": "取消關聯",
+            "saving": "儲存中...",
+            "assign": "關聯事件"
         }
     },
     "confirm": {
@@ -3507,6 +3642,8 @@
         "delete_group": "確定要刪除群組 {name} 嗎？",
         "delete_post": "確定要刪除這則貼文嗎？",
         "block_group": "確定要封鎖此群組嗎？",
+        "delete_gallery": "確定要刪除相簿 {name} 及其所有圖片嗎？",
+        "delete_gallery_image": "確定要刪除這張圖片嗎？",
         "unblock_group": "確定要解除封鎖此群組嗎？",
         "leave_group": "確定要離開此群組嗎？",
         "disable_gamelog": "確定要停用 GameLog 嗎？",
@@ -3724,6 +3861,10 @@
             "search_limit_returns_warning": "數值過大可能會導致應用程式卡住",
             "cancel": "取消",
             "save": "儲存"
+        },
+        "rename_instance": {
+            "header": "重新命名實例",
+            "description": "輸入此實例的新名稱，留空則恢復預設。"
         }
     },
     "message": {
@@ -3735,6 +3876,7 @@
             "email_2fa_no_credentials": "沒有已儲存的登入憑證，無法發送 2FA 郵件。請重新登入。",
             "incorrect_primary_password": "主要密碼錯誤",
             "saved_credentials_invalid": "已儲存的登入憑證已失效。",
+            "check_your_email": "請查看電子郵件中的驗證碼。",
             "account_removed": "帳號已移除。",
             "auto_login_success": "已自動登入。",
             "auto_login_failed": "自動登入失敗。",
@@ -3765,7 +3907,10 @@
             "removed_form_queue": "已從佇列中移除房間 {worldName}",
             "not_allowed": "你沒有權限進入此房間",
             "create_failed": "建立房間失敗",
-            "announcement_sent": "房間公告已傳送"
+            "announcement_sent": "房間公告已傳送",
+            "renamed": "實例已重新命名",
+            "calendar_linked": "已關聯日曆事件",
+            "calendar_unlinked": "已取消關聯日曆事件"
         },
         "avatar": {
             "selected": "已更換角色",

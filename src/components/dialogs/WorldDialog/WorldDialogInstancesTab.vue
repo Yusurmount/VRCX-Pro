@@ -18,7 +18,12 @@
             }}
         </div>
         <div v-for="room in worldDialog.rooms" :key="room.id">
-            <template v-if="isAgeGatedInstancesVisible || !(room.ageGate || room.location?.includes('~ageGate'))">
+            <template
+                v-if="
+                    (isAgeGatedInstancesVisible ||
+                        !(room.ageGate || room.location?.includes('~ageGate'))) &&
+                    (isClosedInstancesVisible || !room.closedAt)
+                ">
                 <div style="margin: 6px 0">
                     <div class="flex items-center">
                         <LocationWorld
@@ -129,7 +134,8 @@
     const { t } = useI18n();
     const { userImage, userStatusClass } = useUserDisplay();
 
-    const { isAgeGatedInstancesVisible } = storeToRefs(useAppearanceSettingsStore());
+    const { isAgeGatedInstancesVisible, isClosedInstancesVisible } =
+        storeToRefs(useAppearanceSettingsStore());
 
     const { currentUser } = storeToRefs(useUserStore());
     const { worldDialog } = storeToRefs(useWorldStore());

@@ -207,14 +207,9 @@
                                 </div>
                                 <TooltipWrapper
                                     v-if="!isCreatingLocalGroup"
-                                    :disabled="isLocalUserVrcPlusSupporter"
                                     :content="t('view.favorite.avatars.local_favorites')">
                                     <div
-                                        :class="[
-                                            'group-item x-hover-card hover:shadow-sm',
-                                            'border-dashed flex items-center justify-center gap-2 text-sm',
-                                            { 'opacity-50 cursor-not-allowed': !isLocalUserVrcPlusSupporter }
-                                        ]"
+                                        class="group-item x-hover-card hover:shadow-sm border-dashed flex items-center justify-center gap-2 text-sm"
                                         @click="startLocalGroupCreation">
                                         <Plus />
                                         <span>{{ t('view.favorite.avatars.new_group') }}</span>
@@ -454,7 +449,6 @@
         useAvatarStore,
         useFavoriteStore,
         useModalStore,
-        useUserStore
     } from '../../stores';
     import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../components/ui/resizable';
     import { avatarRequest, favoriteRequest } from '../../api';
@@ -516,7 +510,6 @@
         favoriteStore;
     const { avatarHistory } = storeToRefs(useAvatarStore());
     import { promptClearAvatarHistory, showAvatarDialog, applyAvatar } from '../../coordinators/avatarCoordinator';
-    const { isLocalUserVrcPlusSupporter } = storeToRefs(useUserStore());
     const { t } = useI18n();
 
     // 远端或本地收藏初始加载未完成时，空态显示加载中而非“无数据”
@@ -732,8 +725,7 @@
         handleLocalGroupCreationConfirm
     } = useFavoritesLocalGroups({
         createGroup: newLocalAvatarFavoriteGroup,
-        selectGroup,
-        canCreate: () => isLocalUserVrcPlusSupporter.value
+        selectGroup
     });
 
     /**

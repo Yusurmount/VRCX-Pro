@@ -16,6 +16,7 @@
                         </TooltipWrapper>
                     </template>
                     <template v-else>
+                        <InstanceCategory :location="currentInstanceId()" />
                         <div v-if="region" :class="cn('flags shrink-0', region)"></div>
                         <TooltipWrapper
                             :content="tooltipContent"
@@ -100,6 +101,7 @@
     import { Spinner } from './ui/spinner';
     import WorldActionMenuItems from './WorldActionMenuItems.vue';
     import { accessTypeLocaleKeyMap } from '../shared/constants';
+    import InstanceCategory from './InstanceCategory.vue';
     import { cn } from '@/lib/utils';
 
     defineOptions({

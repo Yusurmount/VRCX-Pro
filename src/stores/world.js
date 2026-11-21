@@ -19,6 +19,7 @@ export const useWorldStore = defineStore('World', () => {
         avatarScalingDisabled: false,
         focusViewDisabled: false,
         rooms: [],
+        listings: [],
         inCache: false,
         cacheSize: '',
         cacheLocked: false,

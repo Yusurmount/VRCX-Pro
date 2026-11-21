@@ -69,6 +69,54 @@ const loginReq = {
     },
 
     /**
+     * @returns {Promise<{ json: { deviceCode: string, verificationUrlComplete: string, interval: number, expiresIn: number } }>}
+     */
+    getDeviceCode() {
+        return request('auth/device/code', {
+            method: 'POST'
+        }).then((json) => {
+            const args = {
+                json
+            };
+            return args;
+        });
+    },
+
+    /**
+     * @param {{ deviceCode: string }} params
+     * @returns {Promise<{ json: { user?: object }, params: { deviceCode: string } }>}
+     */
+    getDeviceStatus(params) {
+        return request('auth/device/status', {
+            method: 'POST',
+            params
+        }).then((json) => {
+            const args = {
+                json,
+                params
+            };
+            return args;
+        });
+    },
+
+    /**
+     * @param {{ email: string }} params
+     * @returns {Promise<{ json: any, params: { email: string } }>}
+     */
+    resetPassword(params) {
+        return request('auth/password', {
+            method: 'PUT',
+            params
+        }).then((json) => {
+            const args = {
+                json,
+                params
+            };
+            return args;
+        });
+    },
+
+    /**
      * @returns {Promise<{ json: any }>}
      */
     getPermissions() {

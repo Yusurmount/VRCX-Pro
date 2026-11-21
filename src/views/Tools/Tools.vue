@@ -106,6 +106,7 @@
         image: false,
         shortcuts: false,
         system: false,
+        marketplace: false,
         user: false,
         other: false
     });

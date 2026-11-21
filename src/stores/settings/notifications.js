@@ -27,6 +27,9 @@ export const useNotificationsSettingsStore = defineStore(
         const afkDesktopToast = ref(false);
         const notificationTTS = ref('Never');
         const notificationTTSNickName = ref(false);
+        const queueReadyAlarm = ref(false);
+        const inventoryBundleNotifications = ref(true);
+        const freeStoreItemNotifications = ref(true);
         const sharedFeedFilters = ref({
             noty: {
                 Location: 'Off',
@@ -138,6 +141,9 @@ export const useNotificationsSettingsStore = defineStore(
                 afkDesktopToastConfig,
                 notificationTTSConfig,
                 notificationTTSNickNameConfig,
+                queueReadyAlarmConfig,
+                inventoryBundleNotificationsConfig,
+                freeStoreItemNotificationsConfig,
                 sharedFeedFiltersConfig,
                 notificationTTSVoiceConfig,
                 notificationPositionConfig,
@@ -155,6 +161,12 @@ export const useNotificationsSettingsStore = defineStore(
                 configRepository.getBool('VRCX_afkDesktopToast', false),
                 configRepository.getString('VRCX_notificationTTS', 'Never'),
                 configRepository.getBool('VRCX_notificationTTSNickName', false),
+                configRepository.getBool('VRCX_queueReadyAlarm', false),
+                configRepository.getBool(
+                    'VRCX_inventoryBundleNotifications',
+                    true
+                ),
+                configRepository.getBool('VRCX_freeStoreItemNotifications', true),
                 configRepository.getString(
                     'sharedFeedFilters',
                     JSON.stringify(sharedFeedFiltersDefaults)
@@ -182,6 +194,10 @@ export const useNotificationsSettingsStore = defineStore(
             afkDesktopToast.value = afkDesktopToastConfig;
             notificationTTS.value = notificationTTSConfig;
             notificationTTSNickName.value = notificationTTSNickNameConfig;
+            queueReadyAlarm.value = queueReadyAlarmConfig;
+            inventoryBundleNotifications.value =
+                inventoryBundleNotificationsConfig;
+            freeStoreItemNotifications.value = freeStoreItemNotificationsConfig;
             sharedFeedFilters.value = JSON.parse(sharedFeedFiltersConfig);
             notificationTTSVoice.value = Number(notificationTTSVoiceConfig);
             TTSvoices.value = speechSynthesis.getVoices();
@@ -480,6 +496,29 @@ export const useNotificationsSettingsStore = defineStore(
                 .catch(() => {});
         }
 
+        function setQueueReadyAlarm() {
+            queueReadyAlarm.value = !queueReadyAlarm.value;
+            configRepository.setBool('VRCX_queueReadyAlarm', queueReadyAlarm.value);
+        }
+
+        function setInventoryBundleNotifications() {
+            inventoryBundleNotifications.value =
+                !inventoryBundleNotifications.value;
+            configRepository.setBool(
+                'VRCX_inventoryBundleNotifications',
+                inventoryBundleNotifications.value
+            );
+        }
+
+        function setFreeStoreItemNotifications() {
+            freeStoreItemNotifications.value =
+                !freeStoreItemNotifications.value;
+            configRepository.setBool(
+                'VRCX_freeStoreItemNotifications',
+                freeStoreItemNotifications.value
+            );
+        }
+
         return {
             overlayToast,
             openVR,
@@ -492,6 +531,9 @@ export const useNotificationsSettingsStore = defineStore(
             afkDesktopToast,
             notificationTTS,
             notificationTTSNickName,
+            inventoryBundleNotifications,
+            queueReadyAlarm,
+            freeStoreItemNotifications,
             sharedFeedFilters,
             isTestTTSVisible,
             notificationTTSVoice,
@@ -512,6 +554,9 @@ export const useNotificationsSettingsStore = defineStore(
             setAfkDesktopToast,
             setNotificationTTS,
             setNotificationTTSNickName,
+            setInventoryBundleNotifications,
+            setQueueReadyAlarm,
+            setFreeStoreItemNotifications,
             getTTSVoiceName,
             changeTTSVoice,
             saveNotificationTTS,

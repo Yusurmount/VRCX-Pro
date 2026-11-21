@@ -84,6 +84,23 @@ const miscReq = {
         });
     },
 
+    /**
+     * @param {object} params
+     * @returns {Promise<{json: any, params: object}>}
+     */
+    getStore(params) {
+        return request('economy/store', {
+            method: 'GET',
+            params
+        }).then((json) => {
+            const args = {
+                json,
+                params
+            };
+            return args;
+        });
+    },
+
     getVRChatCredits() {
         return request(`user/${getCurrentUserId()}/economy/balance`, {
             method: 'GET'
