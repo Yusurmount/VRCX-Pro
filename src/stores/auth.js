@@ -814,7 +814,6 @@ export const useAuthStore = defineStore('Auth', () => {
      */
     async function login() {
         // TODO: remove/refactor saveCredentials & primaryPassword (security)
-        await webApiService.clearCookies();
         if (!loginForm.value.loading) {
             loginForm.value.loading = true;
             resetLoginNetworkIssueHintStateIfCredentialsChanged({
@@ -831,6 +830,9 @@ export const useAuthStore = defineStore('Auth', () => {
                 AppDebug.websocketDomain = AppDebug.websocketDomainVrchat;
             }
             try {
+                // Clearing outside this guard let a duplicate submit wipe the
+                // cookies of the login request that was already in flight.
+                await webApiService.clearCookies();
                 await authRequest.getConfig();
                 if (
                     loginForm.value.saveCredentials &&
@@ -1229,6 +1231,7 @@ export const useAuthStore = defineStore('Auth', () => {
 
     return {
         state,
+        autoLoginAttempts: state.autoLoginAttempts,
 
         loginForm,
         enablePrimaryPasswordDialog,

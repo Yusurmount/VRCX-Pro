@@ -309,7 +309,7 @@ Store 按职责分为四类；数量以 `src/stores/index.js` 的实际导出为
 
 | 服务 | 文件 | 职责 |
 |------|------|------|
-| **request** | `services/request.js` | HTTP 请求核心。GET 请求去重（10s 窗口）、失败端点快速跳过（15min 回退）、429 限流处理、401/403/404 错误处理 |
+| **request** | `services/request.js` | HTTP 请求核心。GET 请求去重（10s 窗口，带 `Authorization` 的请求单独成键）、失败端点快速跳过（15min 回退）、429 限流处理、401/403/404 错误处理 |
 | **webapi** | `services/webapi.js` | `WebApiService` 类，通过 IPC 调用 .NET `WebApi.ExecuteJson()`，管理 Cookie |
 | **sqlite** | `services/sqlite.js` | `SQLiteService` 类，通过 IPC 调用 .NET SQLite，处理数据库错误（损坏/磁盘满/锁定） |
 | **websocket** | `services/websocket.js` | VRChat Pipeline WebSocket 连接管理，处理约 20 种事件类型 |
@@ -999,6 +999,15 @@ VRChat API 触发 429 后自动降速。可在 **设置 → 高级 → VRChat AP
 - 所有抓取信息均为 VRChat 公开 API 返回的公开信息
 - MCP Server 仅监听本地回环地址，不暴露网络
 - 本项目不包含也不支持批量抓取、自动刷等违规功能
+
+### Q: 登录成功后立即登出、满屏 401「缺少访问凭据」怎么办？
+
+这类症状是「登录响应被另一个请求顶替 / Cookie jar 被清空」造成的，排查顺序：
+
+1. `request()` 的 GET 去重键必须包含 `Authorization`：登录走 `auth/user` + Basic Auth，而自动登录/已保存账号检查对同一 URL 发的是 Cookie 请求；只按 URL 去重会把两路响应互相顶替，登录"成功"于另一路响应、而 `login()` 已清空的 Cookie jar 不会再有新 Cookie，随后所有请求都是 `Missing Credentials`。
+2. `auth/login()` 的 `clearCookies()` 必须在 `loginForm.loading` 判断之后、`finally` 之内，否则重复提交会在登录请求在途时清掉 Cookie。
+3. `authStore.autoLoginAttempts` 必须真实导出（值是 `state.autoLoginAttempts`）。若缺失，`runHandleAutoLoginFlow` 在 `Array.from(undefined)` 处抛错，`attemptingAutoLogin` 永久卡在 true，之后每次 401 都只打印 `Already attempting auto login, skipping.`，`runLogoutFlow` 也会在 `.clear()` 处中断。
+4. `runHandleAutoLoginFlow` 的 `setAttemptingAutoLogin(true)` 之后必须整体包在 `try/finally` 中复位标志；`runLogoutFlow` 在第一个 `await` 之前复位标志。
 
 ### 13.6 上游同步基线（2026-10 B6 批：Economy / VRC credits）
 

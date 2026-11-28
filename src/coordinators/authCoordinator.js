@@ -35,12 +35,14 @@ export async function runLogoutFlow() {
     watchState.isFriendsLoaded = false;
     watchState.isFavoritesLoaded = false;
     notificationStore.setNotificationInitStatus(false);
-    await authStore.updateStoredUser(userStore.currentUser);
-    webApiService.clearCookies();
-    authStore.loginForm.lastUserLoggedIn = '';
-    await configRepository.remove('lastUserLoggedIn');
+    // Reset auto-login bookkeeping before any await so a slow snapshot or IPC
+    // can't let a new auto-login start against the session being torn down.
     authStore.setAttemptingAutoLogin(false);
     authStore.autoLoginAttempts.clear();
+    await authStore.updateStoredUser(userStore.currentUser);
+    await webApiService.clearCookies();
+    authStore.loginForm.lastUserLoggedIn = '';
+    await configRepository.remove('lastUserLoggedIn');
     closeWebSocket();
     queryClient.clear();
 }

@@ -376,3 +376,62 @@ describe('request two-factor challenge on auth/user', () => {
         expect(requestMocks.toast.error).not.toHaveBeenCalled();
     });
 });
+
+describe('request pending GET deduplication', () => {
+    beforeEach(() => {
+        requestMocks.watchState.isLoggedIn = false;
+        requestMocks.watchState.isAuthenticated = false;
+        requestMocks.webApiService.execute.mockReset();
+        requestMocks.toast.error.mockReset();
+    });
+
+    test('does not merge a Basic-auth login with a cookie session request', async () => {
+        const deferred = [];
+        requestMocks.webApiService.execute.mockImplementation(
+            () => new Promise((resolve) => deferred.push(resolve))
+        );
+
+        const login = request('auth/user', {
+            method: 'GET',
+            headers: { Authorization: 'Basic dXNlcjpwYXNz' }
+        });
+        const session = request('auth/user', { method: 'GET' });
+
+        expect(requestMocks.webApiService.execute).toHaveBeenCalledTimes(2);
+
+        deferred[0]({
+            status: 200,
+            data: JSON.stringify({ id: 'usr_login' })
+        });
+        deferred[1]({
+            status: 200,
+            data: JSON.stringify({ id: 'usr_session' })
+        });
+
+        await expect(login).resolves.toEqual({ id: 'usr_login' });
+        await expect(session).resolves.toEqual({ id: 'usr_session' });
+    });
+
+    test('still merges identical concurrent GET requests', async () => {
+        let resolveRequest;
+        requestMocks.webApiService.execute.mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    resolveRequest = resolve;
+                })
+        );
+
+        const first = request('users/usr_dedupe');
+        const second = request('users/usr_dedupe');
+
+        expect(requestMocks.webApiService.execute).toHaveBeenCalledTimes(1);
+
+        resolveRequest({
+            status: 200,
+            data: JSON.stringify({ id: 'usr_dedupe' })
+        });
+
+        await expect(first).resolves.toEqual({ id: 'usr_dedupe' });
+        await expect(second).resolves.toEqual({ id: 'usr_dedupe' });
+    });
+});

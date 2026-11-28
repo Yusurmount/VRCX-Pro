@@ -100,6 +100,7 @@ export function request(endpoint, options) {
         throw `API request blocked while logged out: ${endpoint}`;
     }
     let req;
+    let dedupeKey;
     const init = buildRequestInit(endpoint, options);
     if (init.method === 'GET') {
         // don't retry recent 404/403
@@ -115,14 +116,19 @@ export function request(endpoint, options) {
             }
             failedGetRequests.delete(endpoint);
         }
-        // merge requests
-        req = pendingGetRequests.get(init.url);
+        // merge requests; an Authorization-bearing request must never share a
+        // response with the plain session request for the same URL (login
+        // Basic auth vs. cookie session both hit `auth/user`).
+        dedupeKey = init.headers?.Authorization
+            ? `${init.url}\u0000${init.headers.Authorization}`
+            : init.url;
+        req = pendingGetRequests.get(dedupeKey);
         if (typeof req !== 'undefined') {
             if (req.time >= Date.now() - 10000) {
                 // 10s
                 return req.req;
             }
-            pendingGetRequests.delete(init.url);
+            pendingGetRequests.delete(dedupeKey);
         }
     }
     req = webApiService
@@ -310,9 +316,9 @@ export function request(endpoint, options) {
         });
     if (init.method === 'GET') {
         req.catch(() => {}).finally(() => {
-            pendingGetRequests.delete(init.url);
+            pendingGetRequests.delete(dedupeKey);
         });
-        pendingGetRequests.set(init.url, {
+        pendingGetRequests.set(dedupeKey, {
             req,
             time: Date.now()
         });
