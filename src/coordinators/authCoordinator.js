@@ -40,7 +40,7 @@ export async function runLogoutFlow() {
     authStore.setAttemptingAutoLogin(false);
     authStore.autoLoginAttempts.clear();
     await authStore.updateStoredUser(userStore.currentUser);
-    await webApiService.clearCookies();
+    await webApiService.clearCookies('logout');
     authStore.loginForm.lastUserLoggedIn = '';
     await configRepository.remove('lastUserLoggedIn');
     closeWebSocket();

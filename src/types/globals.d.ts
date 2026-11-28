@@ -399,7 +399,7 @@ declare global {
     };
 
     const WebApi: {
-        ClearCookies(): Promise<void>;
+        ClearCookies(reason?: string): Promise<void>;
         GetCookies(): Promise<string>;
         SetCookies(cookie: string): Promise<void>;
         Execute(options: any): Promise<{ Item1: number; Item2: string }>;
@@ -431,7 +431,7 @@ declare global {
     };
 
     const webApiService: {
-        clearCookies(): Promise<void>;
+        clearCookies(reason?: string): Promise<void>;
         getCookies(): Promise<string>;
         setCookies(cookie: string): Promise<void>;
         execute(options: {

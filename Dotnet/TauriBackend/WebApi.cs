@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
@@ -110,8 +111,9 @@ public class WebApi
         SaveCookies();
     }
 
-    public void ClearCookies()
+    public void ClearCookies(string reason = "")
     {
+        Console.Error.WriteLine($"[WebApi] ClearCookies reason={reason} had={CookieContainer.Count}");
         CookieContainer = new CookieContainer();
         InitializeHttpClient();
         _cookieDirty = true;
@@ -433,6 +435,16 @@ public class WebApi
             if (response.Headers.Contains("Set-Cookie"))
                 _cookieDirty = true;
 
+            var responseStatus = (int)response.StatusCode;
+            if (responseStatus == 401 || url.Contains("/auth", StringComparison.OrdinalIgnoreCase))
+            {
+                var setCookieNames = "-";
+                if (response.Headers.TryGetValues("Set-Cookie", out var setCookies))
+                    setCookieNames = string.Join(",", setCookies.Select(value => value.Split('=')[0]));
+                Console.Error.WriteLine(
+                    $"[WebApi] {responseStatus} {request.Method} {MaskUrl(url)} cookies={CookieContainer.Count} set-cookie=[{setCookieNames}]");
+            }
+
             var contentTypeResponse = response.Content.Headers.ContentType?.MediaType ?? string.Empty;
 
             if (contentTypeResponse.Contains("image/") || contentTypeResponse.Contains("application/octet-stream"))
@@ -474,6 +486,12 @@ public class WebApi
                 e.Message
             );
         }
+    }
+
+    private static string MaskUrl(string url)
+    {
+        var queryIndex = url.IndexOf('?');
+        return queryIndex >= 0 ? url[..queryIndex] : url;
     }
 
     private static Dictionary<string, string> ParseHeaders(object headers)

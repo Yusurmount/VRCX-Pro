@@ -443,7 +443,7 @@ internal static class Program
             case "executejson": return await WebApi.Instance.ExecuteJson(arg.ValueKind == JsonValueKind.String ? arg.GetString() ?? "{}" : "{}");
             case "getcookies": return WebApi.Instance.GetCookies();
             case "setcookies": WebApi.Instance.SetCookies(arg.ValueKind == JsonValueKind.String ? arg.GetString() ?? string.Empty : string.Empty); return true;
-            case "clearcookies": WebApi.Instance.ClearCookies(); return true;
+            case "clearcookies": WebApi.Instance.ClearCookies(arg.ValueKind == JsonValueKind.String ? arg.GetString() ?? "" : ""); return true;
             case "savecookies": WebApi.Instance.SaveCookies(); return true;
             default: return true;
         }
