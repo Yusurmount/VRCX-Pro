@@ -221,6 +221,10 @@ export const useAppearanceSettingsStore = defineStore(
                     'VRCX_isAgeGatedInstancesVisible',
                     true
                 ),
+                configRepository.getBool(
+                    'VRCX_isClosedInstancesVisible',
+                    true
+                ),
                 configRepository.getBool('VRCX_sortFavorites', true),
                 configRepository.getBool(
                     'VRCX_instanceUsersSortAlphabetical',
