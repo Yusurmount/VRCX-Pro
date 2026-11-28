@@ -43,7 +43,7 @@
     async function start() {
         const current = ++session;
         try {
-            await webApiService.clearCookies();
+            await webApiService.clearCookies('qr-login');
             AppDebug.endpointDomain = AppDebug.endpointDomainVrchat;
             AppDebug.websocketDomain = AppDebug.websocketDomainVrchat;
             await authRequest.getConfig();

@@ -1008,6 +1008,8 @@ VRChat API 触发 429 后自动降速。可在 **设置 → 高级 → VRChat AP
 2. `auth/login()` 的 `clearCookies()` 必须在 `loginForm.loading` 判断之后、`finally` 之内，否则重复提交会在登录请求在途时清掉 Cookie。
 3. `authStore.autoLoginAttempts` 必须真实导出（值是 `state.autoLoginAttempts`）。若缺失，`runHandleAutoLoginFlow` 在 `Array.from(undefined)` 处抛错，`attemptingAutoLogin` 永久卡在 true，之后每次 401 都只打印 `Already attempting auto login, skipping.`，`runLogoutFlow` 也会在 `.clear()` 处中断。
 4. `runHandleAutoLoginFlow` 的 `setAttemptingAutoLogin(true)` 之后必须整体包在 `try/finally` 中复位标志；`runLogoutFlow` 在第一个 `await` 之前复位标志。
+5. 少量数据端点（如 `avatars/favorites`）偶发 `Missing Credentials`、随后"延迟一会自动登出"时，是 401 → `handleAutoLogin()` → 完整 `relogin`（清 Cookie、无密码会话 401 后删除已保存账号、1 小时内 3 次强制登出）的放大链路。`authStore.handleAutoLogin()` 在 `watchState.isLoggedIn` 时先用 `getCurrentUser()` 做一次**非破坏性会话复检**（用 `attemptingAutoLogin` 兼作重入保护，避免 `auth/user` 自身 401 递归触发），只有复检失败才进入破坏性 relogin。
+6. `relogin()` 开头**不得**无条件 `clearCookies()`（上游从不这样做）：已保存凭据没有 Cookie 时，保留容器里的活跃会话 Cookie 是 `getCurrentUser()` 无密码恢复的唯一依据；先清空会让密码/无密码两条路径都注定 401，进而 `sessionExpired` → 删除已保存账号 → 登出。仅当 `user.cookies` 存在且回读的 `auth/user` 属于其他账号时才清理（`'relogin-mismatch'`）。
 
 ### 13.6 上游同步基线（2026-10 B6 批：Economy / VRC credits）
 

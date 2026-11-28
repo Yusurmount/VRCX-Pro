@@ -1,8 +1,11 @@
 // requires binding of WebApi
 
 class WebApiService {
-    clearCookies() {
-        return WebApi.ClearCookies();
+    /**
+     * @param {string} [reason] Diagnostic tag reported by the sidecar.
+     */
+    clearCookies(reason = '') {
+        return WebApi.ClearCookies(reason);
     }
 
     getCookies() {

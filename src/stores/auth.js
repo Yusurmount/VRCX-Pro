@@ -263,7 +263,7 @@ export const useAuthStore = defineStore('Auth', () => {
      *
      */
     async function clearCookiesTryLogin() {
-        await webApiService.clearCookies();
+        await webApiService.clearCookies('2fa-retry');
         if (loginForm.value.lastUserLoggedIn) {
             const user = await getSavedCredentials(
                 loginForm.value.lastUserLoggedIn
@@ -286,7 +286,7 @@ export const useAuthStore = defineStore('Auth', () => {
                 loginForm.value.lastUserLoggedIn
             );
             if (user) {
-                await webApiService.clearCookies();
+                await webApiService.clearCookies('2fa-resend');
                 delete user.cookies;
                 relogin(user, {
                     shouldTrackLoginNetworkIssueHint: false
@@ -646,10 +646,12 @@ export const useAuthStore = defineStore('Auth', () => {
         user,
         { shouldTrackLoginNetworkIssueHint = !attemptingAutoLogin.value } = {}
     ) {
-        await webApiService.clearCookies();
         const { loginParams } = user;
         if (user.cookies) {
             await webApiService.setCookies(user.cookies);
+            // Only validate when saved cookies exist; with an empty container the
+            // live session cookie must survive so a passwordless relogin can
+            // still recover (upstream behaviour: relogin never clears cookies).
             try {
                 const checkUser = await request('auth/user');
                 if (
@@ -660,7 +662,7 @@ export const useAuthStore = defineStore('Auth', () => {
                     console.warn(
                         `[auth] Corrupted cookie for ${user.user.id}, clearing.`
                     );
-                    await webApiService.clearCookies();
+                    await webApiService.clearCookies('relogin-mismatch');
                 }
             } catch (e) {
                 // Assume expired or network issue, authLogin will handle it
@@ -832,7 +834,7 @@ export const useAuthStore = defineStore('Auth', () => {
             try {
                 // Clearing outside this guard let a duplicate submit wipe the
                 // cookies of the login request that was already in flight.
-                await webApiService.clearCookies();
+                await webApiService.clearCookies('login');
                 await authRequest.getConfig();
                 if (
                     loginForm.value.saveCredentials &&
@@ -1145,6 +1147,22 @@ export const useAuthStore = defineStore('Auth', () => {
                 'Skipping auto-login because database initialization did not complete successfully.'
             );
             return;
+        }
+        if (watchState.isLoggedIn) {
+            // A single 401 on a data endpoint while a session is established is
+            // usually transient. Re-check the session instead of running the
+            // destructive relogin (clears cookies, may drop the saved account).
+            // attemptingAutoLogin doubles as the reentrancy guard: the check
+            // itself issues auth/user, whose 401 must not start another round.
+            attemptingAutoLogin.value = true;
+            try {
+                await getCurrentUser();
+                return;
+            } catch (err) {
+                console.error('Session check after 401 failed', err);
+            } finally {
+                attemptingAutoLogin.value = false;
+            }
         }
         await runHandleAutoLoginFlow();
     }
