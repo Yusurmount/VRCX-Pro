@@ -4,11 +4,23 @@ const mocks = vi.hoisted(() => ({
     applyCurrentUser: vi.fn(),
     closeWebSocket: vi.fn(),
     initWebsocket: vi.fn(),
+    clearCookies: vi.fn(() => Promise.resolve()),
+    removeLastUserLoggedIn: vi.fn(() => Promise.resolve()),
+    updateStoredUser: vi.fn(() => Promise.resolve()),
+    toastSuccess: vi.fn(),
+    queryClear: vi.fn(),
+    authStore: {
+        loginForm: { lastUserLoggedIn: '' },
+        setAttemptingAutoLogin: vi.fn(),
+        autoLoginAttempts: { clear: vi.fn() },
+        getPermissions: vi.fn()
+    },
     watchState: {
         isAuthenticated: false,
         isLoggedIn: false,
         isFriendsLoaded: false,
-        isFavoritesLoaded: false
+        isFavoritesLoaded: false,
+        sessionEpoch: 0
     }
 }));
 
@@ -16,8 +28,12 @@ vi.mock('../../plugins/i18n', () => ({
     i18n: { global: { t: (key) => key } }
 }));
 
+vi.mock('@/plugins', () => ({
+    i18n: { global: { t: (key) => key } }
+}));
+
 vi.mock('vue-sonner', () => ({
-    toast: { success: vi.fn() }
+    toast: { success: (...args) => mocks.toastSuccess(...args) }
 }));
 
 vi.mock('../../services/websocket', () => ({
@@ -26,15 +42,25 @@ vi.mock('../../services/websocket', () => ({
 }));
 
 vi.mock('../../queries', () => ({
-    queryClient: { clear: vi.fn() }
+    queryClient: { clear: (...args) => mocks.queryClear(...args) },
+    entityQueryPolicies: {},
+    fetchWithEntityPolicy: vi.fn(),
+    queryKeys: {}
 }));
 
 vi.mock('../../stores/auth', () => ({
-    useAuthStore: () => ({ getPermissions: vi.fn() })
+    useAuthStore: () => ({
+        ...mocks.authStore,
+        updateStoredUser: (...args) => mocks.updateStoredUser(...args)
+    })
 }));
 
 vi.mock('../../stores/notification', () => ({
-    useNotificationStore: () => ({})
+    useNotificationStore: () => ({ setNotificationInitStatus: vi.fn() })
+}));
+
+vi.mock('../../stores/instance', () => ({
+    useInstanceStore: () => ({ loadInstanceCategoriesAndVibes: vi.fn() })
 }));
 
 vi.mock('../../stores/updateLoop', () => ({
@@ -44,7 +70,10 @@ vi.mock('../../stores/updateLoop', () => ({
 }));
 
 vi.mock('../../stores/user', () => ({
-    useUserStore: () => ({})
+    useUserStore: () => ({
+        currentUser: { id: 'usr_123', displayName: 'Test' },
+        setUserDialogVisible: vi.fn()
+    })
 }));
 
 vi.mock('../userCoordinator', () => ({
@@ -56,14 +85,14 @@ vi.mock('../../services/watchState', () => ({
 }));
 
 vi.mock('../../services/config', () => ({
-    default: {}
+    default: { remove: (...args) => mocks.removeLastUserLoggedIn(...args) }
 }));
 
 vi.mock('../../services/webapi', () => ({
-    default: {}
+    default: { clearCookies: (...args) => mocks.clearCookies(...args) }
 }));
 
-import { runLoginSuccessFlow } from '../authCoordinator.js';
+import { runLoginSuccessFlow, runLogoutFlow } from '../authCoordinator.js';
 
 describe('runLoginSuccessFlow', () => {
     beforeEach(() => {
@@ -83,5 +112,45 @@ describe('runLoginSuccessFlow', () => {
         expect(mocks.initWebsocket.mock.invocationCallOrder[0]).toBeGreaterThan(
             mocks.applyCurrentUser.mock.invocationCallOrder[0]
         );
+    });
+});
+
+describe('runLogoutFlow', () => {
+    beforeEach(() => {
+        mocks.closeWebSocket.mockClear();
+        mocks.clearCookies.mockClear();
+        mocks.removeLastUserLoggedIn.mockClear();
+        mocks.queryClear.mockClear();
+        mocks.updateStoredUser.mockReset();
+        mocks.updateStoredUser.mockResolvedValue();
+        mocks.watchState.isLoggedIn = true;
+        mocks.watchState.isAuthenticated = true;
+        mocks.watchState.sessionEpoch = 7;
+    });
+
+    test('invalidates in-flight auth requests and closes the socket before awaiting', async () => {
+        let resolveStoredUser;
+        mocks.updateStoredUser.mockReturnValue(
+            new Promise((resolve) => {
+                resolveStoredUser = resolve;
+            })
+        );
+
+        const flow = runLogoutFlow();
+
+        // Synchronous teardown must already be in place before the first await
+        // resolves, otherwise late responses restart the session.
+        expect(mocks.watchState.sessionEpoch).toBe(8);
+        expect(mocks.watchState.isLoggedIn).toBe(false);
+        expect(mocks.closeWebSocket).toHaveBeenCalledTimes(1);
+
+        resolveStoredUser();
+        await flow;
+
+        expect(mocks.clearCookies).toHaveBeenCalledWith('logout');
+        expect(mocks.removeLastUserLoggedIn).toHaveBeenCalledWith(
+            'lastUserLoggedIn'
+        );
+        expect(mocks.queryClear).toHaveBeenCalledTimes(1);
     });
 });
