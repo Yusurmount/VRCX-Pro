@@ -45,6 +45,12 @@ let _cachedAuthToken = null;
 let _cachedAuthTokenAt = 0;
 let _authTokenPromise = null; // in-flight /auth fetch shared by prewarm + connect
 
+// Debounced owned-items refresh; the store is resolved lazily inside the callback.
+const refreshOwnedItems = debounce(
+    () => useUserStore().getAllProductPurchases(),
+    5000
+);
+
 /**
  * Reactive WebSocket state for status bar telemetry.
  * - connected: whether the WS is currently open
@@ -121,10 +127,6 @@ function connectWebSocket(token) {
     const notificationStore = useNotificationStore();
     const friendStore = useFriendStore();
     const notificationRulesStore = useNotificationRulesStore();
-    refreshOwnedItems = debounce(
-        () => userStore.getAllProductPurchases(),
-        5000
-    );
     if (webSocket !== null) {
         return;
     }
