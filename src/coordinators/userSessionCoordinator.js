@@ -1,4 +1,5 @@
 import { getWorldName, parseLocation } from '../shared/utils';
+import { watchState } from '../services/watchState';
 import {
     runUpdateFriendshipsFlow,
     updateUserCurrentStatus
@@ -48,6 +49,12 @@ export function runFirstLoginFlow(ref, { now = Date.now } = {}) {
     const authStore = useAuthStore();
     const userStore = useUserStore();
 
+    // runLoginSuccessFlow sets isAuthenticated before applying the payload, so a
+    // buffered event or late response with both flags false belongs to a session
+    // that was already torn down; starting it again would 401 the favorites batch.
+    if (!watchState.isAuthenticated) {
+        return;
+    }
     if (gameStore.isGameRunning) {
         ref.$previousAvatarSwapTime = now();
     }

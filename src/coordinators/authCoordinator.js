@@ -23,6 +23,11 @@ export async function runLogoutFlow() {
     const notificationStore = useNotificationStore();
     const t = i18n.global.t;
 
+    // Invalidate any /auth/user request still in flight: a 200 landing during
+    // teardown would re-run the first-login flow and mark the session live with
+    // an already-cleared cookie jar (favorites then 401 in a burst).
+    watchState.sessionEpoch += 1;
+
     if (watchState.isLoggedIn) {
         toast.success(t('message.auth.logout_greeting', {
             name: userStore.currentUser.displayName
@@ -39,11 +44,13 @@ export async function runLogoutFlow() {
     // can't let a new auto-login start against the session being torn down.
     authStore.setAttemptingAutoLogin(false);
     authStore.autoLoginAttempts.clear();
+    // Close the socket before the awaits below: a buffered `user-update` would
+    // otherwise apply the current user mid-logout and restart the session.
+    closeWebSocket();
     await authStore.updateStoredUser(userStore.currentUser);
     await webApiService.clearCookies('logout');
     authStore.loginForm.lastUserLoggedIn = '';
     await configRepository.remove('lastUserLoggedIn');
-    closeWebSocket();
     queryClient.clear();
 }
 

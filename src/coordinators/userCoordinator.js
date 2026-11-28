@@ -1044,9 +1044,15 @@ export function applyCurrentUser(json) {
  */
 export function getCurrentUser() {
     const authStore = useAuthStore();
+    const epoch = watchState.sessionEpoch;
     return request('auth/user', {
         method: 'GET'
     }).then((json) => {
+        // A logout ran while this request was in flight; applying the response
+        // now would restart the session against a cleared cookie jar.
+        if (epoch !== watchState.sessionEpoch) {
+            return { json, stale: true };
+        }
         const args = {
             json
         };

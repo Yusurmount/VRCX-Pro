@@ -1010,6 +1010,7 @@ VRChat API 触发 429 后自动降速。可在 **设置 → 高级 → VRChat AP
 4. `runHandleAutoLoginFlow` 的 `setAttemptingAutoLogin(true)` 之后必须整体包在 `try/finally` 中复位标志；`runLogoutFlow` 在第一个 `await` 之前复位标志。
 5. 少量数据端点（如 `avatars/favorites`）偶发 `Missing Credentials`、随后"延迟一会自动登出"时，是 401 → `handleAutoLogin()` → 完整 `relogin`（清 Cookie、无密码会话 401 后删除已保存账号、1 小时内 3 次强制登出）的放大链路。`authStore.handleAutoLogin()` 在 `watchState.isLoggedIn` 时先用 `getCurrentUser()` 做一次**非破坏性会话复检**（用 `attemptingAutoLogin` 兼作重入保护，避免 `auth/user` 自身 401 递归触发），只有复检失败才进入破坏性 relogin。
 6. `relogin()` 开头**不得**无条件 `clearCookies()`（上游从不这样做）：已保存凭据没有 Cookie 时，保留容器里的活跃会话 Cookie 是 `getCurrentUser()` 无密码恢复的唯一依据；先清空会让密码/无密码两条路径都注定 401，进而 `sessionExpired` → 删除已保存账号 → 登出。仅当 `user.cookies` 存在且回读的 `auth/user` 属于其他账号时才清理（`'relogin-mismatch'`）。
+7. 登出期间**迟到响应不得复活会话**：`runLogoutFlow()` 首行自增 `watchState.sessionEpoch`，并把 `closeWebSocket()` 提到所有 `await` 之前；`getCurrentUser()` 发请求前记录 epoch、响应回来不一致就丢弃（`{ json, stale: true }`）；`runFirstLoginFlow()` 要求 `watchState.isAuthenticated` 才允许 `loginComplete()`。否则：登出时仍在途的 `/auth/user`（updateLoop 每 5 分钟，可挂 60s）或 WS 缓冲的 `user-update` 会以 `isLoggedIn=false` 状态再次走 `applyCurrentUser` → `loginComplete`，在 Cookie 已清空的情况下把会话标记为在线，`isLoggedIn` 翻转又触发收藏整批请求（`favorites`/`worlds/favorites`/`avatars/favorites`/`favorite/groups`）→ 满屏 `Missing Credentials`、登录欢迎 toast + 登出 toast。测试：`src/coordinators/__tests__/authCoordinator.test.js`（epoch/顺序）、`.../userSessionCoordinator.test.js`（守卫）。
 
 ### 13.6 上游同步基线（2026-10 B6 批：Economy / VRC credits）
 
