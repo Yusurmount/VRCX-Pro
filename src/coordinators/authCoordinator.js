@@ -64,8 +64,10 @@ export function runLoginSuccessFlow(json) {
     const instanceStore = useInstanceStore();
 
     updateLoopStore.setNextCurrentUserRefresh(420); // 7mins
-    applyCurrentUser(json);
+    // Must precede applyCurrentUser: runFirstLoginFlow only starts the session
+    // when isAuthenticated is already set.
     watchState.isAuthenticated = true;
+    applyCurrentUser(json);
     initWebsocket();
     void authStore.getPermissions();
     void instanceStore.loadInstanceCategoriesAndVibes();

@@ -101,11 +101,18 @@ describe('runLoginSuccessFlow', () => {
         mocks.watchState.isAuthenticated = false;
     });
 
-    test('marks authentication before starting WebSocket initialization', () => {
+    test('marks authentication before applying the user payload', () => {
         const currentUser = { id: 'usr_123' };
+        let authenticatedAtApply = null;
+        mocks.applyCurrentUser.mockImplementation(() => {
+            authenticatedAtApply = mocks.watchState.isAuthenticated;
+        });
 
         runLoginSuccessFlow(currentUser);
 
+        // runFirstLoginFlow's isAuthenticated guard depends on this ordering;
+        // flipping it stalls the login spinner forever.
+        expect(authenticatedAtApply).toBe(true);
         expect(mocks.applyCurrentUser).toHaveBeenCalledWith(currentUser);
         expect(mocks.watchState.isAuthenticated).toBe(true);
         expect(mocks.initWebsocket).toHaveBeenCalledTimes(1);
